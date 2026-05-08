@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/BlockRunAI/ClawRouter
+git clone <repository-url>
 cd ClawRouter
 npm install
 npm run build

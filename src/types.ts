@@ -5,13 +5,7 @@
  * DeepSeek direct router integration surface used by this package.
  */
 
-export type ModelApi =
-  | "openai-completions"
-  | "openai-responses"
-  | "anthropic-messages"
-  | "google-generative-ai"
-  | "github-copilot"
-  | "bedrock-converse-stream";
+export type ModelApi = "openai-completions";
 
 export type ModelDefinitionConfig = {
   id: string;

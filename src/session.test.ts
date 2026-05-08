@@ -63,25 +63,25 @@ describe("SessionStore.setSession", () => {
     const store = new SessionStore();
     const sessionId = "abc12345";
 
-    // First call: routing decision pins kimi-k2.5
-    store.setSession(sessionId, "moonshot/kimi-k2.5", "MEDIUM");
-    expect(store.getSession(sessionId)?.model).toBe("moonshot/kimi-k2.5");
+    // First call: routing decision pins deepseek-v4-flash
+    store.setSession(sessionId, "deepseek-v4-flash", "MEDIUM");
+    expect(store.getSession(sessionId)?.model).toBe("deepseek-v4-flash");
 
-    // Second call: actual model used was fallback (gemini-flash)
-    store.setSession(sessionId, "google/gemini-2.5-flash-lite", "MEDIUM");
-    expect(store.getSession(sessionId)?.model).toBe("google/gemini-2.5-flash-lite");
+    // Second call: actual model used was fallback (DeepSeek Pro)
+    store.setSession(sessionId, "deepseek-v4-pro", "MEDIUM");
+    expect(store.getSession(sessionId)?.model).toBe("deepseek-v4-pro");
   });
 
   it("subsequent requests use the fallback model when pinned", () => {
     const store = new SessionStore();
     const sessionId = "abc12345";
 
-    store.setSession(sessionId, "moonshot/kimi-k2.5", "MEDIUM");
-    store.setSession(sessionId, "google/gemini-2.5-flash-lite", "MEDIUM");
+    store.setSession(sessionId, "deepseek-v4-flash", "MEDIUM");
+    store.setSession(sessionId, "deepseek-v4-pro", "MEDIUM");
 
     // Next request reads pinned model — should get the fallback, not the primary
     const pinned = store.getSession(sessionId);
-    expect(pinned?.model).toBe("google/gemini-2.5-flash-lite");
+    expect(pinned?.model).toBe("deepseek-v4-pro");
     expect(pinned?.requestCount).toBe(2);
   });
 
@@ -96,7 +96,7 @@ describe("SessionStore.setSession", () => {
 
   it("marks session as user-explicit when userExplicit=true", () => {
     const store = new SessionStore();
-    store.setSession("s1", "free/glm-4.7", "MEDIUM", true);
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM", true);
     expect(store.getSession("s1")?.userExplicit).toBe(true);
   });
 
@@ -108,12 +108,12 @@ describe("SessionStore.setSession", () => {
 
   it("preserves user-explicit flag across subsequent auto-routed setSession calls", () => {
     const store = new SessionStore();
-    // User explicitly chose GLM
-    store.setSession("s1", "free/glm-4.7", "MEDIUM", true);
+    // User explicitly chose DeepSeek Flash
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM", true);
     expect(store.getSession("s1")?.userExplicit).toBe(true);
 
     // Subsequent auto-routed call (e.g. fallback) should NOT clear the explicit flag
-    store.setSession("s1", "free/glm-4.7", "MEDIUM");
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM");
     expect(store.getSession("s1")?.userExplicit).toBe(true);
   });
 });
@@ -121,7 +121,7 @@ describe("SessionStore.setSession", () => {
 describe("SessionStore.recordRequestHash", () => {
   it("triggers escalation after 3 consecutive identical hashes", () => {
     const store = new SessionStore();
-    store.setSession("s1", "moonshot/kimi-k2.5", "MEDIUM");
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM");
 
     expect(store.recordRequestHash("s1", "aaa")).toBe(false); // 1st — no prior
     expect(store.recordRequestHash("s1", "aaa")).toBe(false); // 2nd — strikes=1
@@ -130,7 +130,7 @@ describe("SessionStore.recordRequestHash", () => {
 
   it("resets strikes when a different hash is inserted", () => {
     const store = new SessionStore();
-    store.setSession("s1", "moonshot/kimi-k2.5", "MEDIUM");
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM");
 
     store.recordRequestHash("s1", "aaa");
     store.recordRequestHash("s1", "aaa"); // strikes=1
@@ -147,20 +147,20 @@ describe("SessionStore.recordRequestHash", () => {
 describe("SessionStore.escalateSession", () => {
   const tierConfigs = {
     SIMPLE: { primary: "cheap-model", fallback: [] },
-    MEDIUM: { primary: "moonshot/kimi-k2.5", fallback: ["google/gemini-2.5-flash-lite"] },
-    COMPLEX: { primary: "anthropic/claude-sonnet-4", fallback: ["openai/gpt-4o"] },
-    REASONING: { primary: "anthropic/claude-opus-4", fallback: [] },
+    MEDIUM: { primary: "deepseek-v4-flash", fallback: ["deepseek-v4-pro"] },
+    COMPLEX: { primary: "deepseek-v4-pro", fallback: [] },
+    REASONING: { primary: "deepseek-v4-pro", fallback: [] },
   };
 
   it("escalates from MEDIUM to COMPLEX", () => {
     const store = new SessionStore();
-    store.setSession("s1", "moonshot/kimi-k2.5", "MEDIUM");
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM");
 
     const result = store.escalateSession("s1", tierConfigs);
-    expect(result).toEqual({ model: "anthropic/claude-sonnet-4", tier: "COMPLEX" });
+    expect(result).toEqual({ model: "deepseek-v4-pro", tier: "COMPLEX" });
 
     const entry = store.getSession("s1");
-    expect(entry?.model).toBe("anthropic/claude-sonnet-4");
+    expect(entry?.model).toBe("deepseek-v4-pro");
     expect(entry?.tier).toBe("COMPLEX");
     expect(entry?.escalated).toBe(true);
     expect(entry?.strikes).toBe(0);
@@ -168,7 +168,7 @@ describe("SessionStore.escalateSession", () => {
 
   it("returns null when already at REASONING (max tier)", () => {
     const store = new SessionStore();
-    store.setSession("s1", "anthropic/claude-opus-4", "REASONING");
+    store.setSession("s1", "deepseek-v4-pro", "REASONING");
 
     const result = store.escalateSession("s1", tierConfigs);
     expect(result).toBeNull();
@@ -176,7 +176,7 @@ describe("SessionStore.escalateSession", () => {
 
   it("does not re-trigger after escalation (escalated flag)", () => {
     const store = new SessionStore();
-    store.setSession("s1", "moonshot/kimi-k2.5", "MEDIUM");
+    store.setSession("s1", "deepseek-v4-flash", "MEDIUM");
 
     // Trigger escalation
     store.recordRequestHash("s1", "aaa");

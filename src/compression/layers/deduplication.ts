@@ -57,7 +57,7 @@ function hashMessage(message: NormalizedMessage): string {
  * - Never dedupe system messages (they set context)
  * - Allow duplicate user messages (user might repeat intentionally)
  * - CRITICAL: Never dedupe assistant messages with tool_calls that are
- *   referenced by subsequent tool messages (breaks Anthropic tool_use/tool_result pairing)
+ *   referenced by subsequent tool messages (breaks tool call/result pairing)
  */
 export function deduplicateMessages(messages: NormalizedMessage[]): DeduplicationResult {
   const seen = new Set<string>();

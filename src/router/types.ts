@@ -2,8 +2,8 @@
  * Smart Router Types
  *
  * Four classification tiers — REASONING is distinct from COMPLEX because
- * reasoning tasks need different models (o3, gemini-pro) than general
- * complex tasks (gpt-4o, sonnet-4).
+ * direct DeepSeek routing may prefer Pro for deeper thinking workloads while
+ * lighter tiers can stay on Flash.
  *
  * Scoring uses weighted float dimensions with sigmoid confidence calibration.
  */

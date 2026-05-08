@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { s as startDirectProxy } from './direct-proxy-BwcLqccd.js';
+import { s as startDirectProxy } from './direct-proxy-CE_Dh6J4.js';
 
 type CliArgs = {
     version: boolean;

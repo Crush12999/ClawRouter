@@ -13,7 +13,7 @@ export const DEFAULT_ROUTING_CONFIG: RoutingConfig = {
   version: "2.0",
 
   classifier: {
-    llmModel: "google/gemini-2.5-flash",
+    llmModel: "deepseek-v4-flash",
     llmMaxTokens: 10,
     llmTemperature: 0,
     promptTruncationChars: 500,

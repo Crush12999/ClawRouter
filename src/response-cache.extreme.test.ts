@@ -14,7 +14,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
       cache.set(
         "nan-ttl",
-        { body: Buffer.from("test"), status: 200, headers: {}, model: "gpt-4" },
+        { body: Buffer.from("test"), status: 200, headers: {}, model: "deepseek-v4-pro" },
         NaN,
       );
 
@@ -33,7 +33,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
       cache.set(
         "inf-ttl",
-        { body: Buffer.from("test"), status: 200, headers: {}, model: "gpt-4" },
+        { body: Buffer.from("test"), status: 200, headers: {}, model: "deepseek-v4-pro" },
         Infinity,
       );
 
@@ -52,7 +52,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
       cache.set(
         "neg-inf-ttl",
-        { body: Buffer.from("test"), status: 200, headers: {}, model: "gpt-4" },
+        { body: Buffer.from("test"), status: 200, headers: {}, model: "deepseek-v4-pro" },
         -Infinity,
       );
 
@@ -65,7 +65,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
     it("should handle MAX_SAFE_INTEGER TTL", () => {
       cache.set(
         "max-int-ttl",
-        { body: Buffer.from("test"), status: 200, headers: {}, model: "gpt-4" },
+        { body: Buffer.from("test"), status: 200, headers: {}, model: "deepseek-v4-pro" },
         Number.MAX_SAFE_INTEGER,
       );
 
@@ -74,7 +74,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle temperature as string in request", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hi" }],
         temperature: "0.7", // String instead of number
       });
@@ -83,12 +83,12 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle scientific notation in request", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hi" }],
         max_tokens: 1e3,
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hi" }],
         max_tokens: 1000,
       });
@@ -98,12 +98,12 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle float precision edge cases", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         temperature: 0.1 + 0.2,
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         temperature: 0.30000000000000004,
       });
@@ -123,7 +123,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle whitespace-only content", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "   \t\n  " }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -131,7 +131,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle control characters", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "\x00\x01\x02\x1f\x7f" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -140,7 +140,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
     it("should handle UTF-8 BOM", () => {
       const bomContent = "\ufeffHello world";
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: bomContent }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -148,7 +148,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle surrogate pairs (emoji)", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "Hello 👨‍👩‍👧‍👦 family emoji" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -156,7 +156,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle RTL text (Arabic)", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "مرحبا بالعالم" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -164,7 +164,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle mixed LTR/RTL text", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "Hello مرحبا World عالم" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -172,7 +172,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle zero-width characters", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "Hello\u200b\u200c\u200dWorld" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -180,11 +180,11 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle homoglyphs differently", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "Hello" }], // Latin
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "Ηello" }], // Greek H (Eta)
       });
       expect(ResponseCache.generateKey(body1)).not.toBe(ResponseCache.generateKey(body2));
@@ -194,7 +194,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
   describe("security edge cases", () => {
     it("should handle __proto__ in request body", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         __proto__: { polluted: true },
       });
@@ -207,7 +207,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle constructor in request body", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         constructor: { prototype: { evil: true } },
       });
@@ -218,7 +218,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
       // Potential ReDoS with timestamp regex
       const longContent = "[Mon 2024-01-15 10:30 ".repeat(1000);
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: longContent }],
       });
 
@@ -232,7 +232,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle deeply nested __proto__", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [
           {
             role: "user",
@@ -256,7 +256,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: originalData,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       // Modify the original buffer
@@ -273,7 +273,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: utf16Buffer,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache.get("utf16")!.body).toEqual(utf16Buffer);
@@ -289,7 +289,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: buffer,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache.get("arraybuffer")).toBeDefined();
@@ -299,7 +299,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
   describe("JSON edge cases", () => {
     it("should handle JSON with duplicate keys (last wins)", () => {
       // JSON.parse behavior with duplicate keys
-      const body = '{"model":"gpt-3","model":"gpt-4","messages":[]}';
+      const body = '{"model":"deepseek-v4-flash","model":"deepseek-v4-pro","messages":[]}';
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
     });
 
@@ -310,7 +310,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
       }
 
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: JSON.stringify(nested) }],
       });
 
@@ -324,7 +324,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
       }
 
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         metadata: manyKeys,
       });
@@ -334,7 +334,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle keys with special JSON characters", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [],
         'key"with"quotes': "value",
         "key\\with\\backslash": "value",
@@ -346,7 +346,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle unicode escape sequences", () => {
       const body =
-        '{"model":"gpt-4","messages":[{"role":"user","content":"\\u0048\\u0065\\u006c\\u006c\\u006f"}]}';
+        '{"model":"deepseek-v4-pro","messages":[{"role":"user","content":"\\u0048\\u0065\\u006c\\u006c\\u006f"}]}';
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
     });
   });
@@ -354,7 +354,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
   describe("timestamp pattern edge cases", () => {
     it("should handle partial timestamp at start", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "[Mon 2024-01-15" }], // Incomplete
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -363,13 +363,13 @@ describe("ResponseCache Extreme Edge Cases", () => {
     it("should handle multiple timestamps at start", () => {
       // Regex only strips ONE timestamp from the start
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [
           { role: "user", content: "[Mon 2024-01-15 10:30 PST] [Tue 2024-01-16 11:00 UTC] hello" },
         ],
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "[Tue 2024-01-16 11:00 UTC] hello" }],
       });
       // body1 after strip: "[Tue 2024-01-16 11:00 UTC] hello"
@@ -379,11 +379,11 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
       // But this should be equal (same content after single strip)
       const body3 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "[Mon 2024-01-15 10:30 PST] hello" }],
       });
       const body4 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
       expect(ResponseCache.generateKey(body3)).toBe(ResponseCache.generateKey(body4));
@@ -391,7 +391,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle timestamp with extra spaces", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "[Mon  2024-01-15  10:30  PST]  hello" }], // Extra spaces
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -401,13 +401,13 @@ describe("ResponseCache Extreme Edge Cases", () => {
   describe("cache key collision resistance", () => {
     it("should generate different keys for similar but different content", () => {
       const variations = [
-        { model: "gpt-4", messages: [{ role: "user", content: "hello" }] },
-        { model: "gpt-4", messages: [{ role: "user", content: "hello " }] }, // trailing space
-        { model: "gpt-4", messages: [{ role: "user", content: " hello" }] }, // leading space
-        { model: "gpt-4", messages: [{ role: "user", content: "Hello" }] }, // capital
-        { model: "gpt-4", messages: [{ role: "user", content: "hello\n" }] }, // newline
-        { model: "gpt-4 ", messages: [{ role: "user", content: "hello" }] }, // model trailing space
-        { model: " gpt-4", messages: [{ role: "user", content: "hello" }] }, // model leading space
+        { model: "deepseek-v4-pro", messages: [{ role: "user", content: "hello" }] },
+        { model: "deepseek-v4-pro", messages: [{ role: "user", content: "hello " }] }, // trailing space
+        { model: "deepseek-v4-pro", messages: [{ role: "user", content: " hello" }] }, // leading space
+        { model: "deepseek-v4-pro", messages: [{ role: "user", content: "Hello" }] }, // capital
+        { model: "deepseek-v4-pro", messages: [{ role: "user", content: "hello\n" }] }, // newline
+        { model: "deepseek-v4-pro ", messages: [{ role: "user", content: "hello" }] }, // model trailing space
+        { model: " deepseek-v4-pro", messages: [{ role: "user", content: "hello" }] }, // model leading space
       ];
 
       const keys = variations.map((v) => ResponseCache.generateKey(JSON.stringify(v)));
@@ -418,9 +418,9 @@ describe("ResponseCache Extreme Edge Cases", () => {
     });
 
     it("should generate same key for semantically identical content", () => {
-      const body1 = JSON.stringify({ model: "gpt-4", temperature: 0.7, messages: [] });
-      const body2 = JSON.stringify({ temperature: 0.7, model: "gpt-4", messages: [] });
-      const body3 = JSON.stringify({ messages: [], model: "gpt-4", temperature: 0.7 });
+      const body1 = JSON.stringify({ model: "deepseek-v4-pro", temperature: 0.7, messages: [] });
+      const body2 = JSON.stringify({ temperature: 0.7, model: "deepseek-v4-pro", messages: [] });
+      const body3 = JSON.stringify({ messages: [], model: "deepseek-v4-pro", temperature: 0.7 });
 
       expect(ResponseCache.generateKey(body1)).toBe(ResponseCache.generateKey(body2));
       expect(ResponseCache.generateKey(body2)).toBe(ResponseCache.generateKey(body3));
@@ -438,7 +438,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
             body: Buffer.from(`value-${i}`),
             status: 200,
             headers: {},
-            model: "gpt-4",
+            model: "deepseek-v4-pro",
           });
         }
         expect(smallCache.getStats().size).toBeLessThanOrEqual(10);
@@ -453,7 +453,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
           body: Buffer.from(`value-${i}`),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
       }
 
@@ -471,7 +471,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
           "Content-Type": "application/json",
           "X-Custom-Header": "value",
         },
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       const cached = cache.get("headers");
@@ -487,7 +487,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
           "content-type": "text/plain",
           "Content-Type": "application/json", // Overwrites in object
         },
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       const cached = cache.get("dup-headers");
@@ -502,7 +502,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: Buffer.from("test"),
         status: 0,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       // Status 0 < 400, so should be cached
       expect(cache.get("status-0")).toBeDefined();
@@ -513,7 +513,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: Buffer.from("test"),
         status: 100,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("status-100")).toBeDefined();
     });
@@ -523,7 +523,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: Buffer.from("test"),
         status: 399,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("status-399")).toBeDefined();
     });
@@ -533,7 +533,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: Buffer.from("test"),
         status: 400,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("status-400")).toBeUndefined();
     });
@@ -543,7 +543,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
         body: Buffer.from("test"),
         status: 999,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       // 999 >= 400, so not cached
       expect(cache.get("status-999")).toBeUndefined();
@@ -569,7 +569,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle model as object", () => {
       const body = JSON.stringify({
-        model: { name: "gpt-4", version: "latest" },
+        model: { name: "deepseek-v4-pro", version: "latest" },
         messages: [],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -577,7 +577,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle model as array", () => {
       const body = JSON.stringify({
-        model: ["gpt-4", "gpt-3.5-turbo"],
+        model: ["deepseek-v4-pro", "deepseek-v4-flash"],
         messages: [],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -587,7 +587,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
   describe("messages field variations", () => {
     it("should handle messages as string (invalid but shouldn't crash)", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: "not an array",
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -595,7 +595,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle messages as null", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: null,
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -603,7 +603,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
 
     it("should handle messages with null elements", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [null, { role: "user", content: "hi" }, null],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -612,7 +612,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
     it("should handle very long messages array", () => {
       const messages = Array(1000).fill({ role: "user", content: "message" });
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages,
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -631,7 +631,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
             body: Buffer.from(`value-${i}`),
             status: 200,
             headers: {},
-            model: "gpt-4",
+            model: "deepseek-v4-pro",
           },
           60,
         );
@@ -661,7 +661,7 @@ describe("ResponseCache Extreme Edge Cases", () => {
             body: Buffer.from(`value-${i}`),
             status: 200,
             headers: {},
-            model: "gpt-4",
+            model: "deepseek-v4-pro",
           },
           i,
         );

@@ -67,7 +67,7 @@ describe("extractTextualToolCalls", () => {
     });
   });
 
-  describe("Anthropic <function_calls><invoke> format", () => {
+  describe("XML invoke <function_calls><invoke> format", () => {
     it("extracts a single invoke with one parameter", () => {
       const content =
         '<function_calls>\n<invoke name="web_search">\n<parameter name="query">hello</parameter>\n</invoke>\n</function_calls>';

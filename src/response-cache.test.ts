@@ -11,11 +11,11 @@ describe("ResponseCache", () => {
   describe("generateKey", () => {
     it("should generate consistent keys for identical requests", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
 
@@ -24,11 +24,11 @@ describe("ResponseCache", () => {
 
     it("should generate different keys for different messages", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "goodbye" }],
       });
 
@@ -37,11 +37,11 @@ describe("ResponseCache", () => {
 
     it("should generate different keys for different models", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
       const body2 = JSON.stringify({
-        model: "gpt-3.5-turbo",
+        model: "deepseek-v4-flash",
         messages: [{ role: "user", content: "hello" }],
       });
 
@@ -53,12 +53,12 @@ describe("ResponseCache", () => {
       // part of the cache key — otherwise the first caller's response shape
       // gets served to the second caller.
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
         stream: true,
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
         stream: false,
       });
@@ -68,11 +68,11 @@ describe("ResponseCache", () => {
 
     it("should strip timestamps from messages", () => {
       const body1 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "[Mon 2024-01-15 10:30 PST] hello" }],
       });
       const body2 = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "hello" }],
       });
 
@@ -82,7 +82,7 @@ describe("ResponseCache", () => {
     it("should handle Buffer input", () => {
       const body = Buffer.from(
         JSON.stringify({
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
           messages: [{ role: "user", content: "hello" }],
         }),
       );
@@ -93,33 +93,33 @@ describe("ResponseCache", () => {
 
   describe("shouldCache", () => {
     it("should return true by default", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [] });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [] });
       expect(cache.shouldCache(body)).toBe(true);
     });
 
     it("should return false when Cache-Control: no-cache header is present", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [] });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [] });
       expect(cache.shouldCache(body, { "cache-control": "no-cache" })).toBe(false);
     });
 
     it("should return true for other Cache-Control values", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [] });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [] });
       expect(cache.shouldCache(body, { "cache-control": "max-age=300" })).toBe(true);
     });
 
     it("should return false when cache=false in body", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [], cache: false });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [], cache: false });
       expect(cache.shouldCache(body)).toBe(false);
     });
 
     it("should return false when no_cache=true in body", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [], no_cache: true });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [], no_cache: true });
       expect(cache.shouldCache(body)).toBe(false);
     });
 
     it("should return false when cache is disabled", () => {
       const disabledCache = new ResponseCache({ enabled: false });
-      const body = JSON.stringify({ model: "gpt-4", messages: [] });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [] });
       expect(disabledCache.shouldCache(body)).toBe(false);
     });
   });
@@ -135,7 +135,7 @@ describe("ResponseCache", () => {
         body: Buffer.from('{"result": "ok"}'),
         status: 200,
         headers: { "content-type": "application/json" },
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       cache.set(key, response);
@@ -144,7 +144,7 @@ describe("ResponseCache", () => {
       expect(cached).toBeDefined();
       expect(cached!.body.toString()).toBe('{"result": "ok"}');
       expect(cached!.status).toBe(200);
-      expect(cached!.model).toBe("gpt-4");
+      expect(cached!.model).toBe("deepseek-v4-pro");
     });
 
     it("should not cache error responses (status >= 400)", () => {
@@ -153,7 +153,7 @@ describe("ResponseCache", () => {
         body: Buffer.from('{"error": "bad request"}'),
         status: 400,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       cache.set(key, response);
@@ -167,7 +167,7 @@ describe("ResponseCache", () => {
         body: Buffer.alloc(2 * 1024), // 2KB
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       smallCache.set(key, response);
@@ -180,7 +180,7 @@ describe("ResponseCache", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       cache.get("missing"); // miss
@@ -204,7 +204,7 @@ describe("ResponseCache", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       cache.set(key, response, 60); // 60 second TTL
@@ -229,7 +229,7 @@ describe("ResponseCache", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       };
 
       cache.set(key, response, 30); // 30 second TTL
@@ -253,7 +253,7 @@ describe("ResponseCache", () => {
           body: Buffer.from(`response-${i}`),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
       }
 
@@ -269,13 +269,13 @@ describe("ResponseCache", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       cache.set("key-2", {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache.getStats().size).toBe(2);

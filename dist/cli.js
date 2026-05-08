@@ -446,11 +446,11 @@ function selectModel(tier, confidence, method, reasoning, tierConfigs, modelPric
   const inputCost = estimatedInputTokens / 1e6 * inputPrice;
   const outputCost = maxOutputTokens2 / 1e6 * outputPrice;
   const costEstimate = inputCost + outputCost;
-  const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
-  const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
-  const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
-  const baselineInput = estimatedInputTokens / 1e6 * opusInputPrice;
-  const baselineOutput = maxOutputTokens2 / 1e6 * opusOutputPrice;
+  const baselinePricing = modelPricing.get(BASELINE_MODEL_ID);
+  const baselineInputPrice = baselinePricing?.inputPrice ?? BASELINE_INPUT_PRICE;
+  const baselineOutputPrice = baselinePricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
+  const baselineInput = estimatedInputTokens / 1e6 * baselineInputPrice;
+  const baselineOutput = maxOutputTokens2 / 1e6 * baselineOutputPrice;
   const baselineCost = baselineInput + baselineOutput;
   const savings = routingProfile === "premium" ? 0 : baselineCost > 0 ? Math.max(0, (baselineCost - costEstimate) / baselineCost) : 0;
   return {
@@ -476,11 +476,11 @@ function calculateModelCost(model, modelPricing, estimatedInputTokens, maxOutput
   const inputCost = estimatedInputTokens / 1e6 * inputPrice;
   const outputCost = maxOutputTokens2 / 1e6 * outputPrice;
   const costEstimate = inputCost + outputCost;
-  const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
-  const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
-  const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
-  const baselineInput = estimatedInputTokens / 1e6 * opusInputPrice;
-  const baselineOutput = maxOutputTokens2 / 1e6 * opusOutputPrice;
+  const baselinePricing = modelPricing.get(BASELINE_MODEL_ID);
+  const baselineInputPrice = baselinePricing?.inputPrice ?? BASELINE_INPUT_PRICE;
+  const baselineOutputPrice = baselinePricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
+  const baselineInput = estimatedInputTokens / 1e6 * baselineInputPrice;
+  const baselineOutput = maxOutputTokens2 / 1e6 * baselineOutputPrice;
   const baselineCost = baselineInput + baselineOutput;
   const savings = routingProfile === "premium" ? 0 : baselineCost > 0 ? Math.max(0, (baselineCost - costEstimate) / baselineCost) : 0;
   return { costEstimate, baselineCost, savings };
@@ -503,9 +503,9 @@ var BASELINE_MODEL_ID, BASELINE_INPUT_PRICE, BASELINE_OUTPUT_PRICE;
 var init_selector = __esm({
   "src/router/selector.ts"() {
     "use strict";
-    BASELINE_MODEL_ID = "anthropic/claude-opus-4.7";
-    BASELINE_INPUT_PRICE = 5;
-    BASELINE_OUTPUT_PRICE = 25;
+    BASELINE_MODEL_ID = "deepseek-v4-pro";
+    BASELINE_INPUT_PRICE = 0.56;
+    BASELINE_OUTPUT_PRICE = 1.68;
   }
 });
 
@@ -648,7 +648,7 @@ var init_config2 = __esm({
     DEFAULT_ROUTING_CONFIG = {
       version: "2.0",
       classifier: {
-        llmModel: "google/gemini-2.5-flash",
+        llmModel: "deepseek-v4-flash",
         llmMaxTokens: 10,
         llmTemperature: 0,
         promptTruncationChars: 500,

@@ -25,14 +25,14 @@ describe("ResponseCache Edge Cases", () => {
 
     it("should handle null values in messages", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: null }],
       });
       expect(() => ResponseCache.generateKey(body)).not.toThrow();
     });
 
     it("should handle empty messages array", () => {
-      const body = JSON.stringify({ model: "gpt-4", messages: [] });
+      const body = JSON.stringify({ model: "deepseek-v4-pro", messages: [] });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
     });
 
@@ -43,7 +43,7 @@ describe("ResponseCache Edge Cases", () => {
 
     it("should handle unicode characters", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: "你好世界 🚀 émoji" }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -52,7 +52,7 @@ describe("ResponseCache Edge Cases", () => {
     it("should handle very long content", () => {
       const longContent = "a".repeat(100000);
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: longContent }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
@@ -60,7 +60,7 @@ describe("ResponseCache Edge Cases", () => {
 
     it("should handle nested objects in messages", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [
           {
             role: "user",
@@ -76,39 +76,39 @@ describe("ResponseCache Edge Cases", () => {
 
     it("should handle special characters in content", () => {
       const body = JSON.stringify({
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
         messages: [{ role: "user", content: 'line1\nline2\ttab\\backslash"quote' }],
       });
       expect(ResponseCache.generateKey(body)).toHaveLength(32);
     });
 
     it("should produce same key regardless of field order", () => {
-      const body1 = JSON.stringify({ model: "gpt-4", temperature: 0.7 });
-      const body2 = JSON.stringify({ temperature: 0.7, model: "gpt-4" });
+      const body1 = JSON.stringify({ model: "deepseek-v4-pro", temperature: 0.7 });
+      const body2 = JSON.stringify({ temperature: 0.7, model: "deepseek-v4-pro" });
       expect(ResponseCache.generateKey(body1)).toBe(ResponseCache.generateKey(body2));
     });
   });
 
   describe("shouldCache edge cases", () => {
     it("should handle empty headers object", () => {
-      const body = JSON.stringify({ model: "gpt-4" });
+      const body = JSON.stringify({ model: "deepseek-v4-pro" });
       expect(cache.shouldCache(body, {})).toBe(true);
     });
 
     it("should handle undefined headers", () => {
-      const body = JSON.stringify({ model: "gpt-4" });
+      const body = JSON.stringify({ model: "deepseek-v4-pro" });
       expect(cache.shouldCache(body, undefined)).toBe(true);
     });
 
     it("should handle mixed case Cache-Control header", () => {
-      const body = JSON.stringify({ model: "gpt-4" });
+      const body = JSON.stringify({ model: "deepseek-v4-pro" });
       // Headers should be lowercase in HTTP/2, but test robustness
       expect(cache.shouldCache(body, { "cache-control": "NO-CACHE" })).toBe(true); // only checks "no-cache"
       expect(cache.shouldCache(body, { "cache-control": "no-cache, no-store" })).toBe(false);
     });
 
     it("should handle cache-control with extra spaces", () => {
-      const body = JSON.stringify({ model: "gpt-4" });
+      const body = JSON.stringify({ model: "deepseek-v4-pro" });
       expect(cache.shouldCache(body, { "cache-control": "  no-cache  " })).toBe(false);
     });
 
@@ -117,7 +117,7 @@ describe("ResponseCache Edge Cases", () => {
     });
 
     it("should handle Buffer body", () => {
-      const body = Buffer.from(JSON.stringify({ model: "gpt-4" }));
+      const body = Buffer.from(JSON.stringify({ model: "deepseek-v4-pro" }));
       expect(cache.shouldCache(body)).toBe(true);
     });
   });
@@ -128,7 +128,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from(""),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       const cached = cache.get("empty");
       expect(cached).toBeDefined();
@@ -141,7 +141,7 @@ describe("ResponseCache Edge Cases", () => {
         body: binaryData,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       const cached = cache.get("binary");
       expect(cached!.body).toEqual(binaryData);
@@ -153,7 +153,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("error"),
           status,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
         expect(cache.get(`error-${status}`)).toBeUndefined();
       }
@@ -165,7 +165,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("error"),
           status,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
         expect(cache.get(`error-${status}`)).toBeUndefined();
       }
@@ -177,7 +177,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("ok"),
           status,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
         expect(cache.get(`ok-${status}`)).toBeDefined();
       }
@@ -189,7 +189,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("redirect"),
         status: 302,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("redirect")).toBeDefined();
     });
@@ -199,7 +199,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("")).toBeDefined();
     });
@@ -210,7 +210,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get(longKey)).toBeDefined();
     });
@@ -221,7 +221,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get(specialKey)).toBeDefined();
     });
@@ -231,13 +231,13 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("first"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       cache.set("key", {
         body: Buffer.from("second"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("key")!.body.toString()).toBe("second");
     });
@@ -252,7 +252,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers,
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(cache.get("headers")!.headers).toEqual(headers);
     });
@@ -268,7 +268,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("test"),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         },
         0,
       );
@@ -290,7 +290,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("test"),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         },
         oneYear,
       );
@@ -315,7 +315,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("test"),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         },
         -100,
       );
@@ -335,7 +335,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from("test"),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         },
         0.5, // 500ms
       );
@@ -357,7 +357,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       // With maxSize 0, nothing should be cached
       expect(zeroCache.getStats().size).toBe(0);
@@ -370,13 +370,13 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("first"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       tinyCache.set("second", {
         body: Buffer.from("second"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(tinyCache.getStats().size).toBe(1);
@@ -391,7 +391,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from(`response-${i}`),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
       }
 
@@ -407,7 +407,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from(`response-${i}`),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
       }
 
@@ -419,7 +419,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("response-5"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache5.getStats().size).toBe(5);
@@ -437,7 +437,7 @@ describe("ResponseCache Edge Cases", () => {
         body: exactSize,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       // Should be cached (at limit, not over)
@@ -453,7 +453,7 @@ describe("ResponseCache Edge Cases", () => {
         body: overSize,
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache1kb.get("over")).toBeUndefined();
@@ -467,7 +467,7 @@ describe("ResponseCache Edge Cases", () => {
           body: Buffer.from(`value-${i}`),
           status: 200,
           headers: {},
-          model: "gpt-4",
+          model: "deepseek-v4-pro",
         });
 
         const result = cache.get(`key-${(i + 5) % 10}`);
@@ -506,7 +506,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       cache.get("key");
@@ -531,7 +531,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       cache.clear();
@@ -545,7 +545,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("before"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       cache.clear();
@@ -554,7 +554,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("after"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
 
       expect(cache.get("before")).toBeUndefined();
@@ -581,7 +581,7 @@ describe("ResponseCache Edge Cases", () => {
         body: Buffer.from("test"),
         status: 200,
         headers: {},
-        model: "gpt-4",
+        model: "deepseek-v4-pro",
       });
       expect(partialCache.get("key")).toBeDefined();
     });

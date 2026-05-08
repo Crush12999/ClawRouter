@@ -98,9 +98,9 @@ describe("SessionJournal", () => {
     });
 
     it("should store model with events", () => {
-      journal.record("session1", ["Created component"], "gpt-4");
+      journal.record("session1", ["Created component"], "deepseek-v4-pro");
       const entries = journal.getEntries("session1");
-      expect(entries[0].model).toBe("gpt-4");
+      expect(entries[0].model).toBe("deepseek-v4-pro");
     });
 
     it("should append to existing session", () => {

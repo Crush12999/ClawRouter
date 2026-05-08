@@ -75,12 +75,10 @@ export const STATIC_CODEBOOK: Record<string, string> = {
   $E03: "internal APIs",
   $E04: "session cookies",
 
-  // Model aliases (common in prompts)
+  // DeepSeek model aliases (common in prompts)
   $M01: "deepseek/",
-  $M02: "openai/",
-  $M03: "anthropic/",
-  $M04: "google/",
-  $M05: "xai/",
+  $M02: "deepseek-v4-flash",
+  $M03: "deepseek-v4-pro",
 };
 
 /**

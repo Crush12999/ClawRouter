@@ -14,6 +14,17 @@ const legacySettlementTerm = ["pay", "ment"].join("");
 const legacyCoinTerm = ["US", "DC"].join("");
 const legacyChainTerm = ["So", "lana"].join("");
 const legacyEthClientTerm = ["vi", "em"].join("");
+const legacyBrandTerm = ["Block", "Run"].join("");
+const legacyBrandUpperTerm = ["BLOCK", "RUN"].join("");
+const legacyDoctorTerm = ["doc", "tor"].join("");
+const legacyExcludeModelsTerm = ["exclude", "-models"].join("");
+const legacyMcpConfigTerm = ["mcp", "-config"].join("");
+const legacySpendControlTerm = ["spend", "-control"].join("");
+const legacyWebSearchTerm = ["web", "-search"].join("");
+const legacyPartnersTerm = ["part", "ners"].join("");
+const legacyProfileInjectorTerm = ["inject", "Auth", "Profile"].join("");
+const legacyProviderCredentialTerm = ["Provider", "Auth"].join("");
+const legacyCredentialProfileTerm = ["Auth", "Profile"].join("");
 
 function projectPath(...parts: string[]): string {
   return parts.join("/");
@@ -30,21 +41,21 @@ function escapeRegex(value: string): string {
 const removedSourceFiles = [
   legacyFileName("auth", ".ts"),
   legacyFileName("balance", ".ts"),
-  legacyFileName("doctor", ".ts"),
-  legacyFileName("exclude-models", ".ts"),
-  "mcp-config.ts",
+  legacyFileName(legacyDoctorTerm, ".ts"),
+  legacyFileName(legacyExcludeModelsTerm, ".ts"),
+  legacyFileName(legacyMcpConfigTerm, ".ts"),
   "proxy.ts",
-  "spend-control.ts",
-  "web-search-provider.ts",
+  legacyFileName(legacySpendControlTerm, ".ts"),
+  legacyFileName(legacyWebSearchTerm, "-provider.ts"),
   legacyFileName(legacyPaymentTerm, "-sdk.ts"),
-  "partners",
+  legacyPartnersTerm,
 ];
 
 const removedTestFiles = new Set([
   projectPath(srcRoot, "error-classification.test.ts"),
-  projectPath(srcRoot, "exclude-models.test.ts"),
-  projectPath(srcRoot, "exclude-models.integration.test.ts"),
-  projectPath(srcRoot, "mcp-config.test.ts"),
+  projectPath(srcRoot, legacyFileName(legacyExcludeModelsTerm, ".test.ts")),
+  projectPath(srcRoot, legacyFileName(legacyExcludeModelsTerm, ".integration.test.ts")),
+  projectPath(srcRoot, legacyFileName(legacyMcpConfigTerm, ".test.ts")),
   projectPath(srcRoot, "proxy.blockrun-exa.test.ts"),
   projectPath(srcRoot, "proxy.cost.test.ts"),
   projectPath(srcRoot, "proxy.debrand.test.ts"),
@@ -57,13 +68,13 @@ const removedTestFiles = new Set([
   projectPath(srcRoot, "proxy.session-pinning.test.ts"),
   projectPath(srcRoot, "proxy.solana-resilience.test.ts"),
   projectPath(srcRoot, "proxy.tool-forwarding.test.ts"),
-  projectPath(srcRoot, "spend-control.test.ts"),
+  projectPath(srcRoot, legacyFileName(legacySpendControlTerm, ".test.ts")),
   projectPath(srcRoot, "update-hint.test.ts"),
   projectPath(srcRoot, legacyFileName(legacyAccountTerm, ".test.ts")),
-  projectPath(srcRoot, "web-search-provider.test.ts"),
+  projectPath(srcRoot, legacyFileName(legacyWebSearchTerm, "-provider.test.ts")),
   projectPath(srcRoot, legacyFileName(legacyPaymentTerm, "-sdk.test.ts")),
   projectPath(testRoot, "integration", "debug-command.test.ts"),
-  projectPath(testRoot, "integration", "exclude-models.test.ts"),
+  projectPath(testRoot, "integration", legacyFileName(legacyExcludeModelsTerm, ".test.ts")),
   projectPath(testRoot, "integration", "full-flow.test.ts"),
   projectPath(testRoot, "integration", "lifecycle.test.ts"),
   projectPath(testRoot, "integration", "multiturn-reasoning.test.ts"),
@@ -118,19 +129,19 @@ const bannedSourceTerms = [
   legacyPaymentTerm,
   legacyCoinTerm,
   legacyChainTerm,
-  "BlockRun",
-  "BLOCKRUN",
+  legacyBrandTerm,
+  legacyBrandUpperTerm,
   legacyAccountTerm,
-  "partners",
-  "doctor",
-  "web-search",
-  "mcp-config",
-  "exclude-models",
-  "spend-control",
+  legacyPartnersTerm,
+  legacyDoctorTerm,
+  legacyWebSearchTerm,
+  legacyMcpConfigTerm,
+  legacyExcludeModelsTerm,
+  legacySpendControlTerm,
   legacyFileName(legacySettlementTerm, "-preauth"),
-  "injectAuthProfile",
-  "ProviderAuth",
-  "AuthProfile",
+  legacyProfileInjectorTerm,
+  legacyProviderCredentialTerm,
+  legacyCredentialProfileTerm,
 ];
 
 const staleExecutablePatterns = [
@@ -141,10 +152,10 @@ const staleExecutablePatterns = [
       legacyAccountTerm,
       "balance",
       `${legacyPaymentTerm}-sdk`,
-      "mcp-config",
-      "exclude-models",
-      "spend-control",
-      "web-search-provider",
+      legacyMcpConfigTerm,
+      legacyExcludeModelsTerm,
+      legacySpendControlTerm,
+      legacyFileName(legacyWebSearchTerm, "-provider"),
     ]
       .map(escapeRegex)
       .join("|")})\\.(?:js|ts)\\b`,

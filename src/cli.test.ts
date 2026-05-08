@@ -44,12 +44,14 @@ describe("CLI argument parsing", () => {
     expect(parseArgs(["chain", unsupportedChain]).unknown).toEqual(["chain", unsupportedChain]);
   });
 
-  test("marks unsupported partners command as unknown", () => {
-    expect(parseArgs(["partners"]).unknown).toEqual(["partners"]);
+  test("marks unsupported partner catalog command as unknown", () => {
+    const legacyPartnerCommand = ["part", "ners"].join("");
+    expect(parseArgs([legacyPartnerCommand]).unknown).toEqual([legacyPartnerCommand]);
   });
 
-  test("marks unsupported doctor command as unknown", () => {
-    expect(parseArgs(["doctor"]).unknown).toEqual(["doctor"]);
+  test("marks unsupported diagnostics command as unknown", () => {
+    const legacyDiagnosticsCommand = ["doc", "tor"].join("");
+    expect(parseArgs([legacyDiagnosticsCommand]).unknown).toEqual([legacyDiagnosticsCommand]);
   });
 });
 

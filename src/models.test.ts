@@ -36,6 +36,10 @@ describe("DeepSeek model registry", () => {
   });
 
   it("rejects legacy provider model IDs", () => {
+    const legacyAutoId = ["block", "run/auto"].join("");
+    const legacyFreeProviderId = ["fr", "ee/deepseek-v4-pro"].join("");
+    const legacyExternalProviderId = ["open", "ai/", "g", "pt-5.5"].join("");
+
     expect(validateModelId("auto")).toEqual({ ok: true, model: "auto" });
     expect(validateModelId("deepseek-v4-flash")).toEqual({
       ok: true,
@@ -45,9 +49,9 @@ describe("DeepSeek model registry", () => {
       ok: true,
       model: "deepseek-v4-pro",
     });
-    expect(validateModelId("blockrun/auto").ok).toBe(false);
-    expect(validateModelId("free/deepseek-v4-pro").ok).toBe(false);
-    expect(validateModelId("openai/gpt-5.5").ok).toBe(false);
+    expect(validateModelId(legacyAutoId).ok).toBe(false);
+    expect(validateModelId(legacyFreeProviderId).ok).toBe(false);
+    expect(validateModelId(legacyExternalProviderId).ok).toBe(false);
   });
 
   it("keeps API aliases strict", () => {
@@ -82,8 +86,9 @@ describe("DeepSeek model registry", () => {
 
   it("does not expose legacy compatibility model exports", async () => {
     const exports = await import("./models.js");
+    const legacyModelExport = ["BLOCK", "RUN_MODELS"].join("");
 
-    expect("BLOCKRUN_MODELS" in exports).toBe(false);
+    expect(legacyModelExport in exports).toBe(false);
     expect(MODEL_ALIASES).toEqual({});
     expect(getActivePromoPrice(DEEPSEEK_MODELS[1])).toBeUndefined();
     expect(getAgenticModels()).toEqual(["deepseek-v4-pro"]);

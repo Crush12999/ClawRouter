@@ -11,10 +11,9 @@
  *    required so a prose mention like `<tool_call>name</tool_call>` in
  *    documentation does not mis-fire.
  *
- * 2. **Anthropic-style** — `<function_calls><invoke name="NAME"><parameter name="K">V</parameter>...</invoke></function_calls>`
- *    Observed from Moonshot Kimi K2.6 in repro. The `<function_calls>` outer
- *    tag is unique enough that prose mis-fires are very rare, so zero
- *    parameters are still recognized inside this shape.
+ * 2. **XML invoke-style** — `<function_calls><invoke name="NAME"><parameter name="K">V</parameter>...</invoke></function_calls>`
+ *    The `<function_calls>` outer tag is unique enough that prose mis-fires
+ *    are very rare, so zero parameters are still recognized inside this shape.
  *
  * Values are best-effort coerced via `JSON.parse` (so `"5"` → `5`, `"true"` →
  * `true`); strings that don't parse as JSON stay as strings.
@@ -39,9 +38,9 @@ const OPENCLAW_TOOL_CALL_RE =
 
 const OPENCLAW_ARG_RE = /<arg_key>([\s\S]*?)<\/arg_key>\s*<arg_value>([\s\S]*?)<\/arg_value>/g;
 
-const ANTHROPIC_BLOCK_RE = /<function_calls\b[^>]*>([\s\S]*?)<\/function_calls\s*>/g;
-const ANTHROPIC_INVOKE_RE = /<invoke\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/invoke\s*>/g;
-const ANTHROPIC_PARAM_RE = /<parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/parameter\s*>/g;
+const XML_INVOKE_BLOCK_RE = /<function_calls\b[^>]*>([\s\S]*?)<\/function_calls\s*>/g;
+const XML_INVOKE_RE = /<invoke\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/invoke\s*>/g;
+const XML_INVOKE_PARAM_RE = /<parameter\s+name=["']([^"']+)["'][^>]*>([\s\S]*?)<\/parameter\s*>/g;
 
 function generateId(): string {
   // OpenAI-shaped: "call_" + base64url chars. Length comparable to real OpenAI ids.
@@ -96,30 +95,30 @@ function extractOpenClawCalls(content: string): {
   return { calls, matches };
 }
 
-function extractAnthropicCalls(content: string): {
+function extractXmlInvokeCalls(content: string): {
   calls: ExtractedToolCall[];
   matches: Range[];
 } {
   const calls: ExtractedToolCall[] = [];
   const matches: Range[] = [];
 
-  ANTHROPIC_BLOCK_RE.lastIndex = 0;
+  XML_INVOKE_BLOCK_RE.lastIndex = 0;
   let blockMatch: RegExpExecArray | null;
-  while ((blockMatch = ANTHROPIC_BLOCK_RE.exec(content)) !== null) {
+  while ((blockMatch = XML_INVOKE_BLOCK_RE.exec(content)) !== null) {
     const inner = blockMatch[1] ?? "";
     let invokeFound = false;
 
-    ANTHROPIC_INVOKE_RE.lastIndex = 0;
+    XML_INVOKE_RE.lastIndex = 0;
     let invokeMatch: RegExpExecArray | null;
-    while ((invokeMatch = ANTHROPIC_INVOKE_RE.exec(inner)) !== null) {
+    while ((invokeMatch = XML_INVOKE_RE.exec(inner)) !== null) {
       const name = invokeMatch[1];
       if (!name) continue;
       const invokeInner = invokeMatch[2] ?? "";
 
       const args: Record<string, unknown> = {};
-      ANTHROPIC_PARAM_RE.lastIndex = 0;
+      XML_INVOKE_PARAM_RE.lastIndex = 0;
       let paramMatch: RegExpExecArray | null;
-      while ((paramMatch = ANTHROPIC_PARAM_RE.exec(invokeInner)) !== null) {
+      while ((paramMatch = XML_INVOKE_PARAM_RE.exec(invokeInner)) !== null) {
         const key = paramMatch[1];
         const valueRaw = paramMatch[2] ?? "";
         if (key) {
@@ -164,13 +163,13 @@ export function extractTextualToolCalls(content: string): ExtractionResult {
   }
 
   const openClaw = extractOpenClawCalls(content);
-  const anthropic = extractAnthropicCalls(content);
+  const xmlInvoke = extractXmlInvokeCalls(content);
 
-  const toolCalls = [...openClaw.calls, ...anthropic.calls];
+  const toolCalls = [...openClaw.calls, ...xmlInvoke.calls];
   if (toolCalls.length === 0) {
     return { toolCalls: [], cleanedContent: content };
   }
 
-  const cleanedContent = stripRanges(content, [...openClaw.matches, ...anthropic.matches]);
+  const cleanedContent = stripRanges(content, [...openClaw.matches, ...xmlInvoke.matches]);
   return { toolCalls, cleanedContent };
 }

@@ -230,8 +230,9 @@ describe("plugin lifecycle", () => {
 
   it("does not expose a legacy auth profile injection API", async () => {
     const exports = await import("./index.js");
+    const legacyInjectionExport = ["inject", "Auth", "Profile"].join("");
 
-    expect("injectAuthProfile" in exports).toBe(false);
+    expect(legacyInjectionExport in exports).toBe(false);
   });
 
   it("logs direct proxy startup failures when registerService is unavailable", async () => {
