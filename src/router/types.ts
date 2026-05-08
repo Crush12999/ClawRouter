@@ -119,8 +119,8 @@ export type Promotion = {
   endDate: string;
   /** Partial tier overrides — merged into the active tier configs (primary/fallback) */
   tierOverrides: Partial<Record<Tier, Partial<TierConfig>>>;
-  /** Which profiles this applies to. Default: all profiles. */
-  profiles?: Array<"auto" | "eco" | "premium" | "agentic">;
+  /** Which routing modes this applies to. Default: all modes. */
+  routingProfiles?: Array<"auto" | "eco" | "premium" | "agentic">;
 };
 
 export type RoutingConfig = {

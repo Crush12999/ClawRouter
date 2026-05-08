@@ -30,7 +30,10 @@ export function buildDeepSeekProviderConfig(
   };
 }
 
-function injectRuntimeModelsConfig(config: OpenClawConfig, providerConfig: ModelProviderConfig): void {
+function injectRuntimeModelsConfig(
+  config: OpenClawConfig,
+  providerConfig: ModelProviderConfig,
+): void {
   config.models ??= {};
   config.models.providers ??= {};
   config.models.providers["deepseek-router"] = providerConfig;
@@ -41,10 +44,6 @@ export function injectModelsConfig(logger?: InfoLogger): ModelProviderConfig {
     "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
   );
   return buildDeepSeekProviderConfig();
-}
-
-export function injectAuthProfile(_logger?: InfoLogger): never {
-  throw new Error("DeepSeek Router does not use auth profiles");
 }
 
 async function startProxy(api: OpenClawPluginApi, cfg: ReturnType<typeof resolveDeepSeekConfig>) {

@@ -37,7 +37,7 @@ function applyPromotions(
     if (now < start || now >= end) continue;
 
     // Check profile filter
-    if (promo.profiles && !promo.profiles.includes(profile)) continue;
+    if (promo.routingProfiles && !promo.routingProfiles.includes(profile)) continue;
 
     // Shallow-clone on first mutation
     if (result === tierConfigs) {

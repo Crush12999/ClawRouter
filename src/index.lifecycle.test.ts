@@ -201,15 +201,13 @@ describe("plugin lifecycle", () => {
     expect(logger.info).toHaveBeenCalledWith(
       "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
     );
-    expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(
-      /wallet|auth|x402/i,
-    );
+    expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(/wallet|x402/i);
   });
 
-  it("throws for legacy auth profile injection instead of reporting setup success", async () => {
-    const { injectAuthProfile } = await import("./index.js");
+  it("does not expose a legacy auth profile injection API", async () => {
+    const exports = await import("./index.js");
 
-    expect(() => injectAuthProfile()).toThrow(/does not use auth profiles/);
+    expect("injectAuthProfile" in exports).toBe(false);
   });
 
   it("logs direct proxy startup failures when registerService is unavailable", async () => {

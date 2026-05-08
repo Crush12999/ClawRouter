@@ -18,7 +18,7 @@ export type ModelDefinitionConfig = {
   name: string;
   api?: ModelApi;
   reasoning: boolean;
-  input: Array<"text" | "image">;
+  input: Array<"text">;
   cost: {
     input: number;
     output: number;
@@ -44,31 +44,6 @@ export type OpenClawConfig = Record<string, unknown> & {
   agents?: Record<string, unknown>;
 };
 
-export type ProviderAuthResult = {
-  profiles: Array<{ profileId: string; credential: Record<string, never> }>;
-  configPatch?: Record<string, unknown>;
-  defaultModel?: string;
-  notes?: string[];
-};
-
-export type ProviderAuthContext = {
-  config: Record<string, unknown>;
-  agentDir?: string;
-  workspaceDir?: string;
-  prompter?: unknown;
-  runtime: { log: (message: string) => void };
-  isRemote: boolean;
-  openUrl: (url: string) => Promise<void>;
-};
-
-export type ProviderAuthMethod = {
-  id: string;
-  label: string;
-  hint?: string;
-  kind: "custom";
-  run: (ctx: ProviderAuthContext) => Promise<ProviderAuthResult>;
-};
-
 export type ProviderPlugin = {
   id: string;
   label: string;
@@ -76,7 +51,7 @@ export type ProviderPlugin = {
   aliases?: string[];
   envVars?: string[];
   models?: ModelProviderConfig;
-  auth: ProviderAuthMethod[];
+  auth?: [];
 };
 
 export type PluginLogger = {
