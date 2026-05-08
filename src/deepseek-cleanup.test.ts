@@ -5,6 +5,13 @@ import { describe, expect, it } from "vitest";
 
 const srcDir = path.resolve(__dirname);
 const projectDir = path.dirname(srcDir);
+const srcRoot = "src";
+const testRoot = "test";
+const scriptsRoot = "scripts";
+
+function projectPath(...parts: string[]): string {
+  return parts.join("/");
+}
 
 const removedSourceFiles = [
   "auth.ts",
@@ -19,70 +26,79 @@ const removedSourceFiles = [
   "partners",
 ];
 
-const removedTestFiles = [
-  "src/error-classification.test.ts",
-  "src/exclude-models.test.ts",
-  "src/exclude-models.integration.test.ts",
-  "src/mcp-config.test.ts",
-  "src/proxy.blockrun-exa.test.ts",
-  "src/proxy.cost.test.ts",
-  "src/proxy.debrand.test.ts",
-  "src/proxy.degraded-response.test.ts",
-  "src/proxy.image-download.test.ts",
-  "src/proxy.modal-sandbox.test.ts",
-  "src/proxy.models-endpoint.test.ts",
-  "src/proxy.multiturn-thinking.test.ts",
-  "src/proxy.payment-chain-reuse.test.ts",
-  "src/proxy.session-pinning.test.ts",
-  "src/proxy.solana-resilience.test.ts",
-  "src/proxy.tool-forwarding.test.ts",
-  "src/spend-control.test.ts",
-  "src/update-hint.test.ts",
-  "src/wallet.test.ts",
-  "src/web-search-provider.test.ts",
-  "src/x402-sdk.test.ts",
-  "test/integration/debug-command.test.ts",
-  "test/integration/exclude-models.test.ts",
-  "test/integration/full-flow.test.ts",
-  "test/integration/lifecycle.test.ts",
-  "test/integration/multiturn-reasoning.test.ts",
-  "test/integration/setup.ts",
-  "test/integration/sse-error-format.test.ts",
-  "test/transform-payment-error.test.ts",
-  "test/compression.ts",
-  "test/docker-install-tests.sh",
-  "test/docker-install/Dockerfile.openclaw-2026.5",
-  "test/docker-install/run-openclaw-e2e.sh",
-  "test/docker/edge-case-tests.sh",
-  "test/docker/run-edge-cases.sh",
-  "test/e2e-tool-id-sanitization.ts",
-  "test/e2e.ts",
-  "test/fallback.ts",
-  "test/google-messages.ts",
-  "test/manual-wallet-test.sh",
-  "test/proxy-reuse.ts",
-  "test/resilience-errors.ts",
-  "test/resilience-lifecycle.ts",
-  "test/resilience-stability.ts",
-  "test/smoke-wallet-scenarios.ts",
-  "test/test-balance-integration.ts",
-  "test/test-balance.ts",
-  "test/test-clawrouter.mjs",
-  "test/test-e2e.mjs",
-  "test/test-e2e.ts",
-  "test/test-model-selection.sh",
-  "test/test-solana-e2e.ts",
-  "test/test-wallet-persistence.ts",
-];
+const removedTestFiles = new Set([
+  projectPath(srcRoot, "error-classification.test.ts"),
+  projectPath(srcRoot, "exclude-models.test.ts"),
+  projectPath(srcRoot, "exclude-models.integration.test.ts"),
+  projectPath(srcRoot, "mcp-config.test.ts"),
+  projectPath(srcRoot, "proxy.blockrun-exa.test.ts"),
+  projectPath(srcRoot, "proxy.cost.test.ts"),
+  projectPath(srcRoot, "proxy.debrand.test.ts"),
+  projectPath(srcRoot, "proxy.degraded-response.test.ts"),
+  projectPath(srcRoot, "proxy.image-download.test.ts"),
+  projectPath(srcRoot, "proxy.modal-sandbox.test.ts"),
+  projectPath(srcRoot, "proxy.models-endpoint.test.ts"),
+  projectPath(srcRoot, "proxy.multiturn-thinking.test.ts"),
+  projectPath(srcRoot, "proxy.payment-chain-reuse.test.ts"),
+  projectPath(srcRoot, "proxy.session-pinning.test.ts"),
+  projectPath(srcRoot, "proxy.solana-resilience.test.ts"),
+  projectPath(srcRoot, "proxy.tool-forwarding.test.ts"),
+  projectPath(srcRoot, "spend-control.test.ts"),
+  projectPath(srcRoot, "update-hint.test.ts"),
+  projectPath(srcRoot, "wallet.test.ts"),
+  projectPath(srcRoot, "web-search-provider.test.ts"),
+  projectPath(srcRoot, "x402-sdk.test.ts"),
+  projectPath(testRoot, "integration", "debug-command.test.ts"),
+  projectPath(testRoot, "integration", "exclude-models.test.ts"),
+  projectPath(testRoot, "integration", "full-flow.test.ts"),
+  projectPath(testRoot, "integration", "lifecycle.test.ts"),
+  projectPath(testRoot, "integration", "multiturn-reasoning.test.ts"),
+  projectPath(testRoot, "integration", "setup.ts"),
+  projectPath(testRoot, "integration", "sse-error-format.test.ts"),
+  projectPath(testRoot, "transform-payment-error.test.ts"),
+  projectPath(testRoot, "Dockerfile.install-test"),
+  projectPath(testRoot, "Dockerfile.test"),
+  projectPath(testRoot, "compression.ts"),
+  projectPath(testRoot, "docker-install-tests.sh"),
+  projectPath(testRoot, "docker-install", "Dockerfile.openclaw-2026.5"),
+  projectPath(testRoot, "docker-install", "run-openclaw-e2e.sh"),
+  projectPath(testRoot, "docker", "Dockerfile.edge-cases"),
+  projectPath(testRoot, "docker", "edge-case-tests.sh"),
+  projectPath(testRoot, "docker", "run-edge-cases.sh"),
+  projectPath(testRoot, "docker", "test-scenarios", ".gitkeep"),
+  projectPath(testRoot, "e2e-tool-id-sanitization.ts"),
+  projectPath(testRoot, "e2e.ts"),
+  projectPath(testRoot, "fallback.ts"),
+  projectPath(testRoot, "google-messages.ts"),
+  projectPath(testRoot, "integration", "Dockerfile"),
+  projectPath(testRoot, "integration", "docker-compose.yml"),
+  projectPath(testRoot, "manual-wallet-test.sh"),
+  projectPath(testRoot, "proxy-reuse.ts"),
+  projectPath(testRoot, "resilience-errors.ts"),
+  projectPath(testRoot, "resilience-lifecycle.ts"),
+  projectPath(testRoot, "resilience-stability.ts"),
+  projectPath(testRoot, "run-docker-test.sh"),
+  projectPath(testRoot, "smoke-wallet-scenarios.ts"),
+  projectPath(testRoot, "test-balance-integration.ts"),
+  projectPath(testRoot, "test-balance.ts"),
+  projectPath(testRoot, "test-clawrouter.mjs"),
+  projectPath(testRoot, "test-e2e.mjs"),
+  projectPath(testRoot, "test-e2e.ts"),
+  projectPath(testRoot, "test-model-selection.sh"),
+  projectPath(testRoot, "test-solana-e2e.ts"),
+  projectPath(testRoot, "test-wallet-persistence.ts"),
+]);
 
-const removedScriptFiles = [
-  "scripts/benchmark.py",
-  "scripts/e2e-multiturn.mjs",
-  "scripts/reinstall.sh",
-  "scripts/uninstall.sh",
-  "scripts/update.ps1",
-  "scripts/update.sh",
-];
+const removedScriptFiles = new Set([
+  projectPath(scriptsRoot, "benchmark.py"),
+  projectPath(scriptsRoot, "e2e-multiturn.mjs"),
+  projectPath(scriptsRoot, "reinstall.sh"),
+  projectPath(scriptsRoot, "uninstall.sh"),
+  projectPath(scriptsRoot, "update.ps1"),
+  projectPath(scriptsRoot, "update.sh"),
+]);
+
+const removedExecutableFiles = new Set([...removedTestFiles, ...removedScriptFiles]);
 
 const bannedSourceTerms = [
   "x402",
@@ -108,6 +124,8 @@ const staleExecutablePatterns = [
   /(?:@x402\/(?:core|evm|fetch|svm)|@solana\/kit|viem(?:\/accounts)?)/,
 ];
 
+const executableEntryExtensions = new Set([".json", ".sh", ".ps1", ".yml", ".yaml", ".md"]);
+
 function walkFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((entry) => {
@@ -126,6 +144,22 @@ function relativeSrcPath(filePath: string): string {
 
 function relativeProjectPath(filePath: string): string {
   return path.relative(projectDir, filePath).split(path.sep).join("/");
+}
+
+function isExecutableOrConfigEntry(file: string): boolean {
+  const rel = relativeProjectPath(file);
+  const base = path.basename(rel);
+  return (
+    rel === "package.json" ||
+    rel === "CLAUDE.md" ||
+    rel === "CONTRIBUTING.md" ||
+    rel.startsWith(".github/workflows/") ||
+    rel.startsWith(`${testRoot}/`) ||
+    rel.startsWith(`${scriptsRoot}/`) ||
+    base === "Dockerfile" ||
+    base.startsWith("Dockerfile.") ||
+    (rel.startsWith(".github/") && executableEntryExtensions.has(path.extname(base)))
+  );
 }
 
 describe("DeepSeek-only cleanup", () => {
@@ -150,7 +184,7 @@ describe("DeepSeek-only cleanup", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(
-      removedTestFiles.filter((file) => projectFiles.has(file)),
+      [...removedTestFiles].filter((file) => projectFiles.has(file)),
       "obsolete tests should stay removed",
     ).toEqual([]);
   });
@@ -159,9 +193,31 @@ describe("DeepSeek-only cleanup", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(
-      removedScriptFiles.filter((file) => projectFiles.has(file)),
+      [...removedScriptFiles].filter((file) => projectFiles.has(file)),
       "obsolete scripts should stay removed",
     ).toEqual([]);
+  });
+
+  it("does not keep executable or config entries that point to deleted files", () => {
+    const filesToScan = walkFiles(projectDir).filter((file) => {
+      const rel = relativeProjectPath(file);
+      return (
+        statSync(file).isFile() &&
+        !rel.startsWith("node_modules/") &&
+        !rel.startsWith("dist/") &&
+        rel !== relativeProjectPath(__filename) &&
+        isExecutableOrConfigEntry(file)
+      );
+    });
+
+    const matches = filesToScan.flatMap((file) => {
+      const contents = readFileSync(file, "utf8");
+      return [...removedExecutableFiles]
+        .filter((removedFile) => contents.includes(removedFile))
+        .map((removedFile) => `${relativeProjectPath(file)}: ${removedFile}`);
+    });
+
+    expect(matches).toEqual([]);
   });
 
   it("does not keep executable test or script entries that import deleted modules", () => {

@@ -18,21 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build integration image
-        uses: docker/build-push-action@v6
+      - uses: actions/setup-node@v5
         with:
-          context: .
-          file: test/integration/Dockerfile
-          load: true
-          tags: clawrouter-integration:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
 
       - name: Run security scanner
-        run: >
-          docker compose -f test/integration/docker-compose.yml run --rm
-          integration npx vitest run --config vitest.integration.config.ts
-          test/integration/security-scanner.test.ts
+        run: npx vitest run --config vitest.integration.config.ts test/integration/security-scanner.test.ts

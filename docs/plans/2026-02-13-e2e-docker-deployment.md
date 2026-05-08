@@ -379,13 +379,13 @@ large payload truncation."
 
 **Files:**
 
-- Create: `test/docker-install-tests.sh`
-- Create: `test/Dockerfile.install-test`
-- Modify: `test/run-docker-test.sh`
+- Create: `removed Docker install script`
+- Create: `removed Docker install Dockerfile`
+- Modify: `removed Docker install runner`
 
 ### Step 1: Create Dockerfile for installation testing
 
-**Create `test/Dockerfile.install-test`:**
+**Create `removed Docker install Dockerfile`:**
 
 ```dockerfile
 FROM node:22-slim
@@ -413,7 +413,7 @@ CMD ["/bin/bash"]
 
 ### Step 2: Create bash test script with 10 test cases
 
-**Create `test/docker-install-tests.sh`:**
+**Create `removed Docker install script`:**
 
 ```bash
 #!/bin/bash
@@ -667,12 +667,12 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 ### Step 3: Make test script executable
 
 ```bash
-chmod +x test/docker-install-tests.sh
+chmod +x removed Docker install script
 ```
 
 ### Step 4: Update run-docker-test.sh to include installation tests
 
-**Modify `test/run-docker-test.sh`:**
+**Modify `removed Docker install runner`:**
 
 ```bash
 #!/bin/bash
@@ -681,12 +681,12 @@ set -e
 cd "$(dirname "$0")/.."
 
 echo "🐳 Building Docker test environment for installation tests..."
-docker build -f test/Dockerfile.install-test -t clawrouter-install-test .
+docker build -f removed Docker install Dockerfile -t clawrouter-install-test .
 
 echo ""
 echo "🧪 Running installation test suite (10 test cases)..."
 docker run --rm \
-    -v "$(pwd)/test/docker-install-tests.sh:/test.sh:ro" \
+    -v "$(pwd)/removed Docker install script:/test.sh:ro" \
     clawrouter-install-test \
     bash -c "cp /test.sh /tmp/test.sh && chmod +x /tmp/test.sh && /tmp/test.sh"
 
@@ -699,7 +699,7 @@ echo "✅ Docker installation tests completed successfully!"
 Run:
 
 ```bash
-./test/run-docker-test.sh
+./removed Docker install runner
 ```
 
 Expected output:
@@ -734,7 +734,7 @@ Summary: 10 passed, 0 failed
 ### Step 6: Commit Docker installation tests
 
 ```bash
-git add test/Dockerfile.install-test test/docker-install-tests.sh test/run-docker-test.sh
+git add removed Docker install Dockerfile removed Docker install script removed Docker install runner
 git commit -m "test: add Docker-based installation testing (10 test cases)
 
 Test coverage:
@@ -983,14 +983,14 @@ chmod +x scripts/deploy.sh
     "lint": "eslint src/",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:resilience:errors": "npx tsx test/resilience-errors.ts",
-    "test:resilience:stability": "DURATION_MINUTES=5 npx tsx test/resilience-stability.ts",
-    "test:resilience:stability:full": "DURATION_MINUTES=240 npx tsx test/resilience-stability.ts",
-    "test:resilience:lifecycle": "npx tsx test/resilience-lifecycle.ts",
-    "test:resilience:quick": "npm run test:resilience:errors && npm run test:resilience:lifecycle",
-    "test:resilience:full": "npm run test:resilience:errors && npm run test:resilience:lifecycle && npm run test:resilience:stability:full",
-    "test:e2e:tool-ids": "npx tsx test/e2e-tool-id-sanitization.ts",
-    "test:docker:install": "./test/run-docker-test.sh",
+    "removed-resilience-errors": "npx tsx removed resilience errors script",
+    "removed-resilience-stability": "DURATION_MINUTES=5 npx tsx removed resilience stability script",
+    "removed-resilience-stability-full": "DURATION_MINUTES=240 npx tsx removed resilience stability script",
+    "removed-resilience-lifecycle": "npx tsx removed resilience lifecycle script",
+    "removed-resilience-quick": "npm run removed-resilience-errors && npm run removed-resilience-lifecycle",
+    "removed-resilience-full": "npm run removed-resilience-errors && npm run removed-resilience-lifecycle && npm run removed-resilience-stability-full",
+    "removed-e2e-tool-ids": "npx tsx removed tool id e2e script",
+    "removed-docker-install": "./removed Docker install runner",
     "deploy": "./scripts/deploy.sh"
   }
 }
