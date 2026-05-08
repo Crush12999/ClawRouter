@@ -170,6 +170,23 @@ describe("DeepSeek direct proxy", () => {
     expect(upstream.requests[0].headers["x-team"]).toBe("alpha");
   });
 
+  it("preserves client Authorization when configured headers do not override it", async () => {
+    const upstream = await createUpstream();
+    const proxy = await createProxy(upstream);
+
+    const response = await postChat(
+      proxy,
+      {
+        model: "auto",
+        messages: [{ role: "user", content: "what is JSON?" }],
+      },
+      { Authorization: "Client token" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(upstream.requests[0].headers.authorization).toBe("Client token");
+  });
+
   it("routes tool requests to pro and pins the session to pro", async () => {
     const upstream = await createUpstream();
     const proxy = await createProxy(upstream);
@@ -202,17 +219,19 @@ describe("DeepSeek direct proxy", () => {
     expect(simpleResponse.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-pro");
   });
 
-  it("does not downgrade explicit pro requests when upstream is retryable", async () => {
+  it("does not downgrade explicit pro requests and forwards final retryable upstream body", async () => {
     const upstream = await createUpstream();
-    upstream.queue.push({ status: 503, body: { error: "busy" } });
+    upstream.queue.push({ status: 503, body: { error: { message: "upstream down" } } });
     const proxy = await createProxy(upstream);
 
     const response = await postChat(proxy, {
       model: "deepseek-v4-pro",
       messages: [{ role: "user", content: "prove this" }],
     });
+    const body = await response.text();
 
     expect(response.status).toBe(503);
+    expect(body).toContain("upstream down");
     expect(response.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-pro");
     expect(response.headers.get("x-deepseek-router-fallback")).toBe("false");
     expect(upstream.requests.map((request) => request.body.model)).toEqual(["deepseek-v4-pro"]);
@@ -229,6 +248,30 @@ describe("DeepSeek direct proxy", () => {
     });
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-pro");
+    expect(response.headers.get("x-deepseek-router-fallback")).toBe("true");
+    expect(upstream.requests.map((request) => request.body.model)).toEqual([
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
+  });
+
+  it("forwards final pro retryable body after flash fallback also fails", async () => {
+    const upstream = await createUpstream();
+    upstream.queue.push(
+      { status: 503, body: { error: { message: "flash down" } } },
+      { status: 503, body: { error: { message: "pro down" } } },
+    );
+    const proxy = await createProxy(upstream);
+
+    const response = await postChat(proxy, {
+      model: "deepseek-v4-flash",
+      messages: [{ role: "user", content: "what is JSON?" }],
+    });
+    const body = await response.text();
+
+    expect(response.status).toBe(503);
+    expect(body).toContain("pro down");
     expect(response.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-pro");
     expect(response.headers.get("x-deepseek-router-fallback")).toBe("true");
     expect(upstream.requests.map((request) => request.body.model)).toEqual([

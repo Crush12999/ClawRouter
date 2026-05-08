@@ -62,7 +62,8 @@ type ChatRequestBody = Record<string, unknown> & {
 
 type AttemptResult =
   | { ok: true; response: Response }
-  | { ok: false; status?: number; error?: unknown };
+  | { ok: false; response: Response }
+  | { ok: false; error: unknown };
 
 class SessionPinStore {
   private readonly pins = new Map<string, RealDeepSeekModelId>();
@@ -134,8 +135,7 @@ function buildUpstreamHeaders(
     headers[key] = value;
   }
 
-  if (!hasHeader(cfg.headers, "authorization") && cfg.apiKey) {
-    deleteHeader(headers, "authorization");
+  if (!hasHeader(headers, "authorization") && cfg.apiKey) {
     headers.authorization = `Bearer ${cfg.apiKey}`;
   }
 
@@ -289,8 +289,7 @@ async function fetchUpstream(
     });
 
     if (RETRYABLE_STATUS.has(response.status)) {
-      await response.body?.cancel();
-      return { ok: false, status: response.status };
+      return { ok: false, response };
     }
 
     return { ok: true, response };
@@ -356,9 +355,8 @@ async function proxyChatCompletion(
     "x-deepseek-router-fallback": String(fallback),
   };
 
-  if (!attempt.ok) {
-    const status = attempt.status ?? 502;
-    writeJsonWithHeaders(res, status, routerHeaders, {
+  if (!attempt.ok && "error" in attempt) {
+    writeJsonWithHeaders(res, 502, routerHeaders, {
       error:
         attempt.error instanceof Error ? attempt.error.message : "DeepSeek upstream request failed",
     });
