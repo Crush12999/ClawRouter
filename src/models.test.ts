@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BLOCKRUN_MODELS,
   DEEPSEEK_MODELS,
+  MODEL_ALIASES,
   OPENCLAW_MODELS,
   VISIBLE_OPENCLAW_MODELS,
   buildProviderModels,
+  getActivePromoPrice,
   getModelContextWindow,
   isReasoningModel,
   resolveModelAlias,
@@ -63,6 +66,12 @@ describe("DeepSeek model registry", () => {
       "deepseek-v4-flash",
       "deepseek-v4-pro",
     ]);
+    expect(buildProviderModels("http://127.0.0.1:8402/v1").baseUrl).toBe(
+      "http://127.0.0.1:8402/v1",
+    );
+    expect(buildProviderModels("http://127.0.0.1:8402/v1/").baseUrl).toBe(
+      "http://127.0.0.1:8402/v1",
+    );
   });
 
   it("reports model capabilities", () => {
@@ -72,5 +81,15 @@ describe("DeepSeek model registry", () => {
     expect(supportsToolCalling("deepseek-v4-pro")).toBe(true);
     expect(getModelContextWindow("deepseek-v4-flash")).toBeGreaterThan(0);
     expect(getModelContextWindow("deepseek-v4-pro")).toBeGreaterThan(0);
+  });
+
+  it("keeps temporary compatibility exports DeepSeek-only", () => {
+    expect(BLOCKRUN_MODELS.map((m) => m.id)).toEqual([
+      "auto",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
+    expect(MODEL_ALIASES).toEqual({});
+    expect(getActivePromoPrice(DEEPSEEK_MODELS[1])).toBeUndefined();
   });
 });

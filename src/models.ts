@@ -48,6 +48,9 @@ export const DEEPSEEK_MODELS: DeepSeekModel[] = [
   },
 ];
 
+export const BLOCKRUN_MODELS = DEEPSEEK_MODELS;
+export const MODEL_ALIASES: Record<string, string> = {};
+
 const SUPPORTED_SET = new Set<string>(SUPPORTED_MODEL_IDS);
 
 function toOpenClawModel(model: DeepSeekModel): ModelDefinitionConfig {
@@ -71,12 +74,32 @@ function toOpenClawModel(model: DeepSeekModel): ModelDefinitionConfig {
 export const OPENCLAW_MODELS: ModelDefinitionConfig[] = DEEPSEEK_MODELS.map(toOpenClawModel);
 export const VISIBLE_OPENCLAW_MODELS: ModelDefinitionConfig[] = OPENCLAW_MODELS;
 
+function normalizeBaseUrl(baseUrl: string): string {
+  const normalized = baseUrl.replace(/\/+$/, "");
+  return normalized.endsWith("/v1") ? normalized : `${normalized}/v1`;
+}
+
 export function buildProviderModels(baseUrl: string): ModelProviderConfig {
   return {
-    baseUrl: `${baseUrl.replace(/\/$/, "")}/v1`,
+    baseUrl: normalizeBaseUrl(baseUrl),
     api: "openai-completions",
     models: VISIBLE_OPENCLAW_MODELS,
   };
+}
+
+export function getActivePromoPrice(
+  _model: DeepSeekModel,
+  _now: Date = new Date(),
+): number | undefined {
+  return undefined;
+}
+
+export function isAgenticModel(modelId: string): boolean {
+  return modelId === "deepseek-v4-pro";
+}
+
+export function getAgenticModels(): string[] {
+  return ["deepseek-v4-pro"];
 }
 
 export function resolveModelAlias(model: string): string {
