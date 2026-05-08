@@ -1,53 +1,76 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveModelAlias } from "./models.js";
+import {
+  DEEPSEEK_MODELS,
+  OPENCLAW_MODELS,
+  VISIBLE_OPENCLAW_MODELS,
+  buildProviderModels,
+  getModelContextWindow,
+  isReasoningModel,
+  resolveModelAlias,
+  supportsToolCalling,
+  validateModelId,
+} from "./models.js";
 
-describe("resolveModelAlias", () => {
-  it("maps Claude aliases to current flagship versions", () => {
-    // Sonnet → 4.6, Opus → 4.7 (new flagship), Haiku → 4.5
-    expect(resolveModelAlias("claude")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("br-sonnet")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("sonnet")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("opus")).toBe("anthropic/claude-opus-4.7");
-    expect(resolveModelAlias("haiku")).toBe("anthropic/claude-haiku-4.5");
+describe("DeepSeek model registry", () => {
+  it("contains only auto and the two DeepSeek models", () => {
+    expect(DEEPSEEK_MODELS.map((m) => m.id)).toEqual([
+      "auto",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
+    expect(OPENCLAW_MODELS.map((m) => m.id)).toEqual([
+      "auto",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
+    expect(VISIBLE_OPENCLAW_MODELS.map((m) => m.id)).toEqual([
+      "auto",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
   });
 
-  it("maps gpt5 shorthand to the newest GPT-5 flagship", () => {
-    expect(resolveModelAlias("gpt5")).toBe("openai/gpt-5.5");
+  it("rejects legacy provider model IDs", () => {
+    expect(validateModelId("auto")).toEqual({ ok: true, model: "auto" });
+    expect(validateModelId("deepseek-v4-flash")).toEqual({
+      ok: true,
+      model: "deepseek-v4-flash",
+    });
+    expect(validateModelId("deepseek-v4-pro")).toEqual({
+      ok: true,
+      model: "deepseek-v4-pro",
+    });
+    expect(validateModelId("blockrun/auto").ok).toBe(false);
+    expect(validateModelId("free/deepseek-v4-pro").ok).toBe(false);
+    expect(validateModelId("openai/gpt-5.5").ok).toBe(false);
   });
 
-  it("resolves aliases even when sent with blockrun/ prefix", () => {
-    expect(resolveModelAlias("blockrun/claude")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("blockrun/sonnet-4.6")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("blockrun/opus")).toBe("anthropic/claude-opus-4.7");
+  it("keeps API aliases strict", () => {
+    expect(resolveModelAlias("auto")).toBe("auto");
+    expect(resolveModelAlias("deepseek-v4-flash")).toBe("deepseek-v4-flash");
+    expect(resolveModelAlias("deepseek-v4-pro")).toBe("deepseek-v4-pro");
+    expect(resolveModelAlias("flash")).toBe("flash");
+    expect(resolveModelAlias("pro")).toBe("pro");
   });
 
-  it("keeps explicit version pins routable, promotes generic opus-4 to flagship 4.7", () => {
-    expect(resolveModelAlias("anthropic/claude-sonnet-4")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("anthropic/claude-opus-4")).toBe("anthropic/claude-opus-4.7");
-    // 4.5 is a distinct model in blockrun (200K context, smaller than 4.6/4.7's 1M);
-    // the explicit pin must be preserved end-to-end, not silently upgraded.
-    expect(resolveModelAlias("anthropic/claude-opus-4.5")).toBe("anthropic/claude-opus-4.5");
-    expect(resolveModelAlias("anthropic/claude-opus-4-5")).toBe("anthropic/claude-opus-4.5");
-    expect(resolveModelAlias("anthropic/claude-opus-4-6")).toBe("anthropic/claude-opus-4.6");
+  it("builds an OpenClaw provider model config", () => {
+    const cfg = buildProviderModels("http://127.0.0.1:8402");
+    expect(cfg.baseUrl).toBe("http://127.0.0.1:8402/v1");
+    expect(cfg.api).toBe("openai-completions");
+    expect(cfg.models.map((m) => m.id)).toEqual([
+      "auto",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+    ]);
   });
 
-  it("strips openai/ prefix from virtual routing profiles (issue #78)", () => {
-    // OpenClaw sends virtual profiles as "openai/eco", "openai/auto", etc.
-    expect(resolveModelAlias("openai/eco")).toBe("eco");
-    expect(resolveModelAlias("openai/free")).toBe("free/gpt-oss-120b"); // "free" is now an alias, not a virtual profile
-    expect(resolveModelAlias("openai/auto")).toBe("auto");
-    expect(resolveModelAlias("openai/premium")).toBe("premium");
-  });
-
-  it("strips openai/ prefix from aliases", () => {
-    expect(resolveModelAlias("openai/claude")).toBe("anthropic/claude-sonnet-4.6");
-    expect(resolveModelAlias("openai/sonnet")).toBe("anthropic/claude-sonnet-4.6");
-  });
-
-  it("redirects delisted grok-code-fast-1 IDs to deepseek", () => {
-    expect(resolveModelAlias("xai/grok-code-fast-1")).toBe("deepseek/deepseek-chat");
-    expect(resolveModelAlias("blockrun/xai/grok-code-fast-1")).toBe("deepseek/deepseek-chat");
-    expect(resolveModelAlias("grok-code-fast-1")).toBe("deepseek/deepseek-chat");
+  it("reports model capabilities", () => {
+    expect(isReasoningModel("deepseek-v4-flash")).toBe(true);
+    expect(isReasoningModel("deepseek-v4-pro")).toBe(true);
+    expect(supportsToolCalling("deepseek-v4-flash")).toBe(true);
+    expect(supportsToolCalling("deepseek-v4-pro")).toBe(true);
+    expect(getModelContextWindow("deepseek-v4-flash")).toBeGreaterThan(0);
+    expect(getModelContextWindow("deepseek-v4-pro")).toBeGreaterThan(0);
   });
 });
