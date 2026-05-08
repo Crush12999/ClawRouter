@@ -10,6 +10,7 @@ const testRoot = "test";
 const scriptsRoot = "scripts";
 const legacyAccountTerm = ["wal", "let"].join("");
 const legacyPaymentTerm = ["x", "402"].join("");
+const legacySettlementTerm = ["pay", "ment"].join("");
 const legacyCoinTerm = ["US", "DC"].join("");
 const legacyChainTerm = ["So", "lana"].join("");
 const legacyEthClientTerm = ["vi", "em"].join("");
@@ -52,7 +53,7 @@ const removedTestFiles = new Set([
   projectPath(srcRoot, "proxy.modal-sandbox.test.ts"),
   projectPath(srcRoot, "proxy.models-endpoint.test.ts"),
   projectPath(srcRoot, "proxy.multiturn-thinking.test.ts"),
-  projectPath(srcRoot, "proxy.payment-chain-reuse.test.ts"),
+  projectPath(srcRoot, legacyFileName("proxy.", legacySettlementTerm, "-chain-reuse.test.ts")),
   projectPath(srcRoot, "proxy.session-pinning.test.ts"),
   projectPath(srcRoot, "proxy.solana-resilience.test.ts"),
   projectPath(srcRoot, "proxy.tool-forwarding.test.ts"),
@@ -68,7 +69,7 @@ const removedTestFiles = new Set([
   projectPath(testRoot, "integration", "multiturn-reasoning.test.ts"),
   projectPath(testRoot, "integration", "setup.ts"),
   projectPath(testRoot, "integration", "sse-error-format.test.ts"),
-  projectPath(testRoot, "transform-payment-error.test.ts"),
+  projectPath(testRoot, legacyFileName("transform-", legacySettlementTerm, "-error.test.ts")),
   projectPath(testRoot, "Dockerfile.install-test"),
   projectPath(testRoot, "Dockerfile.test"),
   projectPath(testRoot, "compression.ts"),
@@ -126,7 +127,7 @@ const bannedSourceTerms = [
   "mcp-config",
   "exclude-models",
   "spend-control",
-  "payment-preauth",
+  legacyFileName(legacySettlementTerm, "-preauth"),
   "injectAuthProfile",
   "ProviderAuth",
   "AuthProfile",
@@ -209,7 +210,7 @@ describe("DeepSeek-only cleanup", () => {
     ).toEqual([]);
   });
 
-  it("does not keep tests for deleted account, proxy, payment, MCP, and partner code", () => {
+  it("does not keep tests for deleted account, proxy, settlement, MCP, and partner code", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(
@@ -218,7 +219,7 @@ describe("DeepSeek-only cleanup", () => {
     ).toEqual([]);
   });
 
-  it("does not keep legacy maintenance scripts for deleted payment and account flows", () => {
+  it("does not keep legacy maintenance scripts for deleted settlement and account flows", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(

@@ -23,14 +23,11 @@ const pricing = new Map<string, ModelPricing>([
 
 describe("DeepSeek selector", () => {
   it("builds fallback chains only from DeepSeek models", () => {
-    expect(getFallbackChain("SIMPLE", tiers)).toEqual([
-      "deepseek-v4-flash",
-      "deepseek-v4-pro",
-    ]);
+    expect(getFallbackChain("SIMPLE", tiers)).toEqual(["deepseek-v4-flash", "deepseek-v4-pro"]);
     expect(getFallbackChain("COMPLEX", tiers)).toEqual(["deepseek-v4-pro"]);
   });
 
-  it("does not add payment minimums to cost estimates", () => {
+  it("uses raw model rates for cost estimates", () => {
     const cost = calculateModelCost("deepseek-v4-flash", pricing, 1_000, 1_000);
     expect(cost.costEstimate).toBeCloseTo(0.0007, 6);
   });
