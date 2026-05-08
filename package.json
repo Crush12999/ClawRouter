@@ -31,6 +31,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "test": "vitest run",
+    "e2e:openclaw:auto-routing": "node scripts/e2e-openclaw-auto-routing.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
