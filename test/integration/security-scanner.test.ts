@@ -133,7 +133,7 @@ describe("OpenClaw security scanner", () => {
 
     const result = await scanDirectoryWithSummary(distDir);
 
-    // potential-exfiltration is expected (wallet read + network send)
+    // potential-exfiltration is expected for local config reads plus network send.
     const unexpectedWarns = result.findings.filter(
       (f) => f.severity === "warn" && f.ruleId !== "potential-exfiltration",
     );

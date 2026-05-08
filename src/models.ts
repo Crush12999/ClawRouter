@@ -86,10 +86,8 @@ export function buildProviderModels(baseUrl: string): ModelProviderConfig {
   };
 }
 
-export function getActivePromoPrice(
-  _model: DeepSeekModel,
-  _now: Date = new Date(),
-): number | undefined {
+export function getActivePromoPrice(_model: DeepSeekModel): number | undefined {
+  void _model;
   return undefined;
 }
 
@@ -127,6 +125,7 @@ export function supportsToolCalling(modelId: string): boolean {
 }
 
 export function supportsVision(_modelId: string): boolean {
+  void _modelId;
   return false;
 }
 

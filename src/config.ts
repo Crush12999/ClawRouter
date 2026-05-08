@@ -55,6 +55,7 @@ export function parseHeaderJson(value: string | undefined): Record<string, strin
   } catch (err) {
     throw new Error(
       `Invalid DEEPSEEK_ROUTER_HEADERS JSON: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
 }

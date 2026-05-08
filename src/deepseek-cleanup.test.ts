@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 const srcDir = path.resolve(__dirname);
+const projectDir = path.dirname(srcDir);
 
 const removedSourceFiles = [
   "auth.ts",
@@ -48,6 +49,39 @@ const removedTestFiles = [
   "test/integration/setup.ts",
   "test/integration/sse-error-format.test.ts",
   "test/transform-payment-error.test.ts",
+  "test/compression.ts",
+  "test/docker-install-tests.sh",
+  "test/docker-install/Dockerfile.openclaw-2026.5",
+  "test/docker-install/run-openclaw-e2e.sh",
+  "test/docker/edge-case-tests.sh",
+  "test/docker/run-edge-cases.sh",
+  "test/e2e-tool-id-sanitization.ts",
+  "test/e2e.ts",
+  "test/fallback.ts",
+  "test/google-messages.ts",
+  "test/manual-wallet-test.sh",
+  "test/proxy-reuse.ts",
+  "test/resilience-errors.ts",
+  "test/resilience-lifecycle.ts",
+  "test/resilience-stability.ts",
+  "test/smoke-wallet-scenarios.ts",
+  "test/test-balance-integration.ts",
+  "test/test-balance.ts",
+  "test/test-clawrouter.mjs",
+  "test/test-e2e.mjs",
+  "test/test-e2e.ts",
+  "test/test-model-selection.sh",
+  "test/test-solana-e2e.ts",
+  "test/test-wallet-persistence.ts",
+];
+
+const removedScriptFiles = [
+  "scripts/benchmark.py",
+  "scripts/e2e-multiturn.mjs",
+  "scripts/reinstall.sh",
+  "scripts/uninstall.sh",
+  "scripts/update.ps1",
+  "scripts/update.sh",
 ];
 
 const bannedSourceTerms = [
@@ -69,7 +103,13 @@ const bannedSourceTerms = [
   "AuthProfile",
 ];
 
+const staleExecutablePatterns = [
+  /(?:^|["'\s../])src\/(?:proxy|auth|wallet|balance|x402-sdk|mcp-config|exclude-models|spend-control|web-search-provider)\.(?:js|ts)\b/,
+  /(?:@x402\/(?:core|evm|fetch|svm)|@solana\/kit|viem(?:\/accounts)?)/,
+];
+
 function walkFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((entry) => {
     const fullPath = path.join(dir, entry);
     const stats = statSync(fullPath);
@@ -85,7 +125,7 @@ function relativeSrcPath(filePath: string): string {
 }
 
 function relativeProjectPath(filePath: string): string {
-  return path.relative(path.dirname(srcDir), filePath).split(path.sep).join("/");
+  return path.relative(projectDir, filePath).split(path.sep).join("/");
 }
 
 describe("DeepSeek-only cleanup", () => {
@@ -107,12 +147,52 @@ describe("DeepSeek-only cleanup", () => {
   });
 
   it("does not keep tests for deleted wallet, proxy, payment, MCP, and partner code", () => {
-    const projectFiles = new Set(walkFiles(path.dirname(srcDir)).map(relativeProjectPath));
+    const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(
       removedTestFiles.filter((file) => projectFiles.has(file)),
       "obsolete tests should stay removed",
     ).toEqual([]);
+  });
+
+  it("does not keep legacy maintenance scripts for deleted payment and wallet flows", () => {
+    const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
+
+    expect(
+      removedScriptFiles.filter((file) => projectFiles.has(file)),
+      "obsolete scripts should stay removed",
+    ).toEqual([]);
+  });
+
+  it("does not keep executable test or script entries that import deleted modules", () => {
+    const filesToScan = [
+      ...walkFiles(path.join(projectDir, "test")),
+      ...walkFiles(path.join(projectDir, "scripts")),
+    ].filter((file) => statSync(file).isFile());
+
+    const matches = filesToScan.flatMap((file) => {
+      const contents = readFileSync(file, "utf8");
+      return staleExecutablePatterns
+        .filter((pattern) => pattern.test(contents))
+        .map((pattern) => `${relativeProjectPath(file)}: ${pattern.source}`);
+    });
+
+    expect(matches).toEqual([]);
+  });
+
+  it("does not keep package scripts that point at deleted legacy tests", () => {
+    const packageJson = JSON.parse(readFileSync(path.join(projectDir, "package.json"), "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+    const scripts = Object.entries(packageJson.scripts ?? {});
+
+    const matches = scripts.flatMap(([name, command]) =>
+      staleExecutablePatterns
+        .filter((pattern) => pattern.test(command))
+        .map((pattern) => `${name}: ${pattern.source}`),
+    );
+
+    expect(matches).toEqual([]);
   });
 
   it("does not reference removed non-DeepSeek concepts from non-test source", () => {
