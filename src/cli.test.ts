@@ -88,34 +88,37 @@ describe("CLI entrypoint detection", () => {
 });
 
 describe("CLI shutdown", () => {
-  test("prints close failure and exits 1 when signal shutdown rejects", async () => {
-    const signals = new EventEmitter();
-    const close = vi.fn(async () => {
-      throw new Error("close boom");
-    });
-    const stderr: string[] = [];
-    const exit = vi.fn();
+  test.each(["SIGINT", "SIGTERM"] as const)(
+    "prints close failure and exits 1 when %s shutdown rejects",
+    async (shutdownSignal) => {
+      const signals = new EventEmitter();
+      const close = vi.fn(async () => {
+        throw new Error("close boom");
+      });
+      const stderr: string[] = [];
+      const exit = vi.fn();
 
-    await runCli([], {
-      error: (message) => stderr.push(message),
-      exit,
-      onSignal: (signal, listener) => {
-        signals.once(signal, listener);
-      },
-      startProxy: vi.fn(async () => ({
-        port: 9999,
-        baseUrl: "http://127.0.0.1:9999",
-        close,
-      })),
-    });
+      await runCli([], {
+        error: (message) => stderr.push(message),
+        exit,
+        onSignal: (signal, listener) => {
+          signals.once(signal, listener);
+        },
+        startProxy: vi.fn(async () => ({
+          port: 9999,
+          baseUrl: "http://127.0.0.1:9999",
+          close,
+        })),
+      });
 
-    signals.emit("SIGINT");
-    await new Promise((resolve) => setImmediate(resolve));
+      signals.emit(shutdownSignal);
+      await new Promise((resolve) => setImmediate(resolve));
 
-    expect(close).toHaveBeenCalledOnce();
-    expect(stderr.join("\n")).toContain("DeepSeek Router proxy close failed: close boom");
-    expect(exit).toHaveBeenCalledWith(1);
-  });
+      expect(close).toHaveBeenCalledOnce();
+      expect(stderr.join("\n")).toContain("DeepSeek Router proxy close failed: close boom");
+      expect(exit).toHaveBeenCalledWith(1);
+    },
+  );
 });
 
 function spawnNode(args: string[]): Promise<{
