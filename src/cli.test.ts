@@ -1,6 +1,10 @@
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+
 import { describe, expect, test } from "vitest";
 
-import { parseArgs } from "./cli.js";
+import { isMain, parseArgs } from "./cli.js";
 
 describe("CLI argument parsing", () => {
   test("sets version for --version", () => {
@@ -41,5 +45,24 @@ describe("CLI argument parsing", () => {
 
   test("marks unsupported doctor command as unknown", () => {
     expect(parseArgs(["doctor"]).unknown).toEqual(["doctor"]);
+  });
+});
+
+describe("CLI entrypoint detection", () => {
+  test("treats a symlinked executable as main", async () => {
+    const dir = join(tmpdir(), `clawrouter-cli-${process.pid}-${Date.now()}`);
+    await mkdir(dir, { recursive: true });
+    try {
+      const realEntry = join(dir, "dist", "cli.js");
+      const linkedEntry = join(dir, "bin", "clawrouter");
+      await mkdir(join(dir, "dist"), { recursive: true });
+      await mkdir(join(dir, "bin"), { recursive: true });
+      await writeFile(realEntry, "", "utf8");
+      await symlink(realEntry, linkedEntry);
+
+      expect(isMain(`file://${realEntry}`, linkedEntry)).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

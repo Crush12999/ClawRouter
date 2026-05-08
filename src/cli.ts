@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { getRouterPort, resolveDeepSeekConfig } from "./config.js";
 import { type DirectProxyHandle, startDirectProxy } from "./direct-proxy.js";
 import { VERSION } from "./version.js";
@@ -12,6 +16,18 @@ export type CliArgs = {
   port?: number;
   unknown: string[];
 };
+
+export function isMain(moduleUrl = import.meta.url, argvEntry = process.argv[1]): boolean {
+  if (!argvEntry) return false;
+
+  try {
+    const modulePath = realpathSync(fileURLToPath(moduleUrl));
+    const entryPath = realpathSync(resolve(argvEntry));
+    return modulePath === entryPath;
+  } catch {
+    return false;
+  }
+}
 
 function printHelp(): void {
   console.log(`
@@ -139,8 +155,17 @@ async function main(): Promise<void> {
   const close = async () => {
     if (closing) return;
     closing = true;
-    await proxy?.close();
-    process.exit(0);
+    try {
+      await proxy?.close();
+      process.exit(0);
+    } catch (error) {
+      console.error(
+        `DeepSeek Router proxy close failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      process.exit(1);
+    }
   };
 
   process.once("SIGINT", () => {
@@ -163,7 +188,7 @@ async function main(): Promise<void> {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain()) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
