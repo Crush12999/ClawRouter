@@ -168,6 +168,83 @@ describe("plugin lifecycle", () => {
     expect(api.registerWebSearchProvider).not.toHaveBeenCalled();
   });
 
+  it("returns DeepSeek provider config from setup helper without claiming file writes", async () => {
+    vi.doMock("./config.js", () => ({
+      resolveDeepSeekConfig: vi.fn(() => ({
+        apiKey: "cfg-key",
+        baseUrl: "https://deepseek.test",
+        headers: {},
+        port: 19193,
+        defaultModel: "auto",
+        sessionPinning: true,
+      })),
+    }));
+    vi.doMock("./models.js", () => ({
+      VISIBLE_OPENCLAW_MODELS: visibleModels,
+    }));
+
+    const logger = { info: vi.fn() };
+    const { injectModelsConfig, buildDeepSeekProviderConfig } = await import("./index.js");
+
+    expect(buildDeepSeekProviderConfig(19194)).toEqual({
+      baseUrl: "http://127.0.0.1:19194/v1",
+      api: "openai-completions",
+      apiKey: "deepseek-router-proxy",
+      models: visibleModels,
+    });
+    expect(injectModelsConfig(logger)).toEqual({
+      baseUrl: "http://127.0.0.1:19193/v1",
+      api: "openai-completions",
+      apiKey: "deepseek-router-proxy",
+      models: visibleModels,
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
+    );
+    expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(
+      /wallet|auth|x402/i,
+    );
+  });
+
+  it("throws for legacy auth profile injection instead of reporting setup success", async () => {
+    const { injectAuthProfile } = await import("./index.js");
+
+    expect(() => injectAuthProfile()).toThrow(/does not use auth profiles/);
+  });
+
+  it("logs direct proxy startup failures when registerService is unavailable", async () => {
+    const startDirectProxy = vi.fn(async () => {
+      throw new Error("proxy boom");
+    });
+
+    vi.doMock("./direct-proxy.js", () => ({ startDirectProxy }));
+    vi.doMock("./config.js", () => ({
+      resolveDeepSeekConfig: vi.fn((input: Record<string, unknown>) => ({
+        ...input,
+        headers: {},
+        port: 19195,
+        defaultModel: "auto",
+        sessionPinning: true,
+      })),
+    }));
+    vi.doMock("./models.js", () => ({
+      VISIBLE_OPENCLAW_MODELS: visibleModels,
+    }));
+
+    const { default: plugin } = await import("./index.js");
+    const api = createApi({ apiKey: "plugin-key" });
+    delete (api as Partial<TestApi>).registerService;
+
+    await plugin.register?.(api);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(startDirectProxy).toHaveBeenCalledTimes(1);
+    expect(api.logger.error).toHaveBeenCalledWith(
+      "DeepSeek Router proxy failed to start: proxy boom",
+    );
+  });
+
   it("provider models use router port before startup and active baseUrl after startup", async () => {
     vi.doMock("./config.js", () => ({
       getRouterPort: vi.fn(() => 19001),

@@ -19,7 +19,9 @@ function isDisabled(): boolean {
   return value === "true" || value === "1";
 }
 
-function buildRuntimeProviderConfig(port: number): ModelProviderConfig {
+export function buildDeepSeekProviderConfig(
+  port = resolveDeepSeekConfig().port,
+): ModelProviderConfig {
   return {
     baseUrl: `http://127.0.0.1:${port}/v1`,
     api: "openai-completions",
@@ -35,15 +37,14 @@ function injectRuntimeModelsConfig(config: OpenClawConfig, providerConfig: Model
 }
 
 export function injectModelsConfig(logger?: InfoLogger): ModelProviderConfig {
-  const cfg = resolveDeepSeekConfig();
-  const providerConfig = buildRuntimeProviderConfig(cfg.port);
-  logger?.info("DeepSeek Router model config ready");
-  return providerConfig;
+  logger?.info(
+    "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
+  );
+  return buildDeepSeekProviderConfig();
 }
 
-// Kept as a no-op compatibility export while the CLI is migrated off the old setup path.
-export function injectAuthProfile(logger?: InfoLogger): void {
-  logger?.info("DeepSeek Router does not require auth profile injection");
+export function injectAuthProfile(_logger?: InfoLogger): never {
+  throw new Error("DeepSeek Router does not use auth profiles");
 }
 
 async function startProxy(api: OpenClawPluginApi, cfg: ReturnType<typeof resolveDeepSeekConfig>) {
@@ -88,7 +89,7 @@ const plugin: OpenClawPluginDefinition = {
 
     const cfg = resolveDeepSeekConfig(api.pluginConfig as DeepSeekRouterConfigInput);
     api.registerProvider(deepSeekRouterProvider);
-    injectRuntimeModelsConfig(api.config, buildRuntimeProviderConfig(cfg.port));
+    injectRuntimeModelsConfig(api.config, buildDeepSeekProviderConfig(cfg.port));
 
     const start = () => startProxy(api, cfg);
     if (typeof api.registerService === "function") {
@@ -103,7 +104,13 @@ const plugin: OpenClawPluginDefinition = {
         },
       });
     } else {
-      void start();
+      void start().catch((error: unknown) => {
+        api.logger.error(
+          `DeepSeek Router proxy failed to start: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      });
     }
   },
 
