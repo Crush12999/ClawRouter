@@ -44,17 +44,15 @@
   },
   "keywords": [
     "llm",
-    "router",
+    "llm-router",
     "smart-routing",
-    "ai",
+    "local-proxy",
     "openclaw",
-    "deepseek-router",
-    "cost-optimization",
-    "openai",
-    "anthropic",
-    "gemini",
     "deepseek",
-    "agentic-commerce"
+    "deepseek-router",
+    "direct-router",
+    "model-routing",
+    "cost-optimization"
   ],
   "author": "",
   "license": "MIT",
@@ -63,18 +61,9 @@
     "url": ""
   },
   "dependencies": {},
-  "peerDependencies": {
-    "openclaw": ">=2025.1.0"
-  },
-  "peerDependenciesMeta": {
-    "openclaw": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.2.0",
-    "openclaw": "^2026.5.4",
     "prettier": "^3.8.1",
     "tsup": "^8.0.0",
     "tsx": "^4.21.0",
