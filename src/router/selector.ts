@@ -44,7 +44,7 @@ export function selectModel(
   const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
   const costEstimate = inputCost + outputCost;
 
-  // Baseline: what Claude Opus 4.5 would cost (the premium reference)
+  // Baseline comparison uses the strongest configured model when pricing data is available.
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
   const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
   const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
@@ -52,7 +52,7 @@ export function selectModel(
   const baselineOutput = (maxOutputTokens / 1_000_000) * opusOutputPrice;
   const baselineCost = baselineInput + baselineOutput;
 
-  // Premium profile doesn't calculate savings (it's about quality, not cost)
+  // Savings are informational only in direct DeepSeek mode.
   const savings =
     routingProfile === "premium"
       ? 0
@@ -100,7 +100,7 @@ export function calculateModelCost(
   const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
   const costEstimate = inputCost + outputCost;
 
-  // Baseline: what Claude Opus 4.5 would cost (the premium reference)
+  // Baseline comparison uses the strongest configured model when pricing data is available.
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
   const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
   const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
@@ -108,7 +108,7 @@ export function calculateModelCost(
   const baselineOutput = (maxOutputTokens / 1_000_000) * opusOutputPrice;
   const baselineCost = baselineInput + baselineOutput;
 
-  // Premium profile doesn't calculate savings (it's about quality, not cost)
+  // Savings are informational only in direct DeepSeek mode.
   const savings =
     routingProfile === "premium"
       ? 0
