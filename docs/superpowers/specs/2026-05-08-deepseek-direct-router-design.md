@@ -5,7 +5,7 @@
 
 ## 目标
 
-在新分支中，将 ClawRouter 改造成一个精简版 DeepSeek-only 本地路由器。npm 包名暂时保持 `@blockrun/clawrouter` 不变，但运行时品牌、Provider 注册、配置项和主要文档都必须改为 DeepSeek Router 语义。
+创建一个新的 Git 开发分支，在该分支中将 ClawRouter 改造成一个精简版 DeepSeek-only 本地路由器。npm 包名暂时保持 `@blockrun/clawrouter` 不变，但运行时品牌、Provider 注册、配置项和主要文档都必须改为 DeepSeek Router 语义。
 
 这个分支必须从代码层面删除钱包支付、x402、USDC、BlockRun 聚合和项目自带的捆绑服务商能力。这不是功能开关，也不是保留旧逻辑后通过配置绕开，而是一次明确的删除和简化。
 
@@ -55,7 +55,7 @@
 - 本地 `baseUrl`：`http://127.0.0.1:<port>/v1`
 - 模型：`auto`、`deepseek-v4-flash`、`deepseek-v4-pro`
 
-Provider 不能暴露钱包相关环境变量。OpenClaw Provider 中的 `apiKey` 只是本地占位值，用来让 OpenClaw 调用本地代理；真正的上游 API Key 由本地代理处理。
+Provider 中不得存在钱包配置、钱包环境变量或钱包运行路径。OpenClaw Provider 中的 `apiKey` 只是本地占位值，用来让 OpenClaw 调用本地代理；真正的上游 API Key 由本地代理处理。
 
 ### 直连代理
 
