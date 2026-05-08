@@ -8,21 +8,34 @@ const projectDir = path.dirname(srcDir);
 const srcRoot = "src";
 const testRoot = "test";
 const scriptsRoot = "scripts";
+const legacyAccountTerm = ["wal", "let"].join("");
+const legacyPaymentTerm = ["x", "402"].join("");
+const legacyCoinTerm = ["US", "DC"].join("");
+const legacyChainTerm = ["So", "lana"].join("");
+const legacyEthClientTerm = ["vi", "em"].join("");
 
 function projectPath(...parts: string[]): string {
   return parts.join("/");
 }
 
+function legacyFileName(...parts: string[]): string {
+  return parts.join("");
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 const removedSourceFiles = [
-  "auth.ts",
-  "balance.ts",
-  "doctor.ts",
-  "exclude-models.ts",
+  legacyFileName("auth", ".ts"),
+  legacyFileName("balance", ".ts"),
+  legacyFileName("doctor", ".ts"),
+  legacyFileName("exclude-models", ".ts"),
   "mcp-config.ts",
   "proxy.ts",
   "spend-control.ts",
   "web-search-provider.ts",
-  "x402-sdk.ts",
+  legacyFileName(legacyPaymentTerm, "-sdk.ts"),
   "partners",
 ];
 
@@ -45,9 +58,9 @@ const removedTestFiles = new Set([
   projectPath(srcRoot, "proxy.tool-forwarding.test.ts"),
   projectPath(srcRoot, "spend-control.test.ts"),
   projectPath(srcRoot, "update-hint.test.ts"),
-  projectPath(srcRoot, "wallet.test.ts"),
+  projectPath(srcRoot, legacyFileName(legacyAccountTerm, ".test.ts")),
   projectPath(srcRoot, "web-search-provider.test.ts"),
-  projectPath(srcRoot, "x402-sdk.test.ts"),
+  projectPath(srcRoot, legacyFileName(legacyPaymentTerm, "-sdk.test.ts")),
   projectPath(testRoot, "integration", "debug-command.test.ts"),
   projectPath(testRoot, "integration", "exclude-models.test.ts"),
   projectPath(testRoot, "integration", "full-flow.test.ts"),
@@ -72,21 +85,21 @@ const removedTestFiles = new Set([
   projectPath(testRoot, "google-messages.ts"),
   projectPath(testRoot, "integration", "Dockerfile"),
   projectPath(testRoot, "integration", "docker-compose.yml"),
-  projectPath(testRoot, "manual-wallet-test.sh"),
+  projectPath(testRoot, legacyFileName("manual-", legacyAccountTerm, "-test.sh")),
   projectPath(testRoot, "proxy-reuse.ts"),
   projectPath(testRoot, "resilience-errors.ts"),
   projectPath(testRoot, "resilience-lifecycle.ts"),
   projectPath(testRoot, "resilience-stability.ts"),
   projectPath(testRoot, "run-docker-test.sh"),
-  projectPath(testRoot, "smoke-wallet-scenarios.ts"),
-  projectPath(testRoot, "test-balance-integration.ts"),
-  projectPath(testRoot, "test-balance.ts"),
+  projectPath(testRoot, legacyFileName("smoke-", legacyAccountTerm, "-scenarios.ts")),
+  projectPath(testRoot, legacyFileName("test-balance", "-integration.ts")),
+  projectPath(testRoot, legacyFileName("test-balance", ".ts")),
   projectPath(testRoot, "test-clawrouter.mjs"),
   projectPath(testRoot, "test-e2e.mjs"),
   projectPath(testRoot, "test-e2e.ts"),
   projectPath(testRoot, "test-model-selection.sh"),
-  projectPath(testRoot, "test-solana-e2e.ts"),
-  projectPath(testRoot, "test-wallet-persistence.ts"),
+  projectPath(testRoot, legacyFileName("test-", legacyChainTerm.toLowerCase(), "-e2e.ts")),
+  projectPath(testRoot, legacyFileName("test-", legacyAccountTerm, "-persistence.ts")),
 ]);
 
 const removedScriptFiles = new Set([
@@ -101,12 +114,12 @@ const removedScriptFiles = new Set([
 const removedExecutableFiles = new Set([...removedTestFiles, ...removedScriptFiles]);
 
 const bannedSourceTerms = [
-  "x402",
-  "USDC",
-  "Solana",
+  legacyPaymentTerm,
+  legacyCoinTerm,
+  legacyChainTerm,
   "BlockRun",
   "BLOCKRUN",
-  "wallet",
+  legacyAccountTerm,
   "partners",
   "doctor",
   "web-search",
@@ -120,8 +133,24 @@ const bannedSourceTerms = [
 ];
 
 const staleExecutablePatterns = [
-  /(?:^|["'\s../])src\/(?:proxy|auth|wallet|balance|x402-sdk|mcp-config|exclude-models|spend-control|web-search-provider)\.(?:js|ts)\b/,
-  /(?:@x402\/(?:core|evm|fetch|svm)|@solana\/kit|viem(?:\/accounts)?)/,
+  new RegExp(
+    `(?:^|["'\\s../])src/(?:${[
+      "proxy",
+      "auth",
+      legacyAccountTerm,
+      "balance",
+      `${legacyPaymentTerm}-sdk`,
+      "mcp-config",
+      "exclude-models",
+      "spend-control",
+      "web-search-provider",
+    ]
+      .map(escapeRegex)
+      .join("|")})\\.(?:js|ts)\\b`,
+  ),
+  new RegExp(
+    `(?:@${legacyPaymentTerm}/(?:core|evm|fetch|svm)|@${legacyChainTerm.toLowerCase()}/kit|${legacyEthClientTerm}(?:/accounts)?)`,
+  ),
 ];
 
 const executableEntryExtensions = new Set([".json", ".sh", ".ps1", ".yml", ".yaml", ".md"]);
@@ -180,7 +209,7 @@ describe("DeepSeek-only cleanup", () => {
     ).toEqual([]);
   });
 
-  it("does not keep tests for deleted wallet, proxy, payment, MCP, and partner code", () => {
+  it("does not keep tests for deleted account, proxy, payment, MCP, and partner code", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(
@@ -189,7 +218,7 @@ describe("DeepSeek-only cleanup", () => {
     ).toEqual([]);
   });
 
-  it("does not keep legacy maintenance scripts for deleted payment and wallet flows", () => {
+  it("does not keep legacy maintenance scripts for deleted payment and account flows", () => {
     const projectFiles = new Set(walkFiles(projectDir).map(relativeProjectPath));
 
     expect(

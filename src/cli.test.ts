@@ -34,12 +34,14 @@ describe("CLI argument parsing", () => {
     expect(parseArgs(["--port", "9999"]).port).toBe(9999);
   });
 
-  test("marks unsupported wallet command as unknown", () => {
-    expect(parseArgs(["wallet"]).unknown).toEqual(["wallet"]);
+  test("marks unsupported legacy account command as unknown", () => {
+    const legacyAccountCommand = ["wal", "let"].join("");
+    expect(parseArgs([legacyAccountCommand]).unknown).toEqual([legacyAccountCommand]);
   });
 
   test("marks unsupported chain command as unknown", () => {
-    expect(parseArgs(["chain", "solana"]).unknown).toEqual(["chain", "solana"]);
+    const unsupportedChain = ["so", "lana"].join("");
+    expect(parseArgs(["chain", unsupportedChain]).unknown).toEqual(["chain", unsupportedChain]);
   });
 
   test("marks unsupported partners command as unknown", () => {

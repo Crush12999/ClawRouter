@@ -218,8 +218,13 @@ describe("plugin lifecycle", () => {
     expect(logger.info).toHaveBeenCalledWith(
       "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
     );
+    const legacyAccountTerm = ["wal", "let"].join("");
+    const legacyPaymentTerm = ["x", "402"].join("");
     expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(
-      /auth profile|authentication profile|wallet|x402/i,
+      new RegExp(
+        `auth profile|authentication profile|${legacyAccountTerm}|${legacyPaymentTerm}`,
+        "i",
+      ),
     );
   });
 

@@ -1,6 +1,6 @@
 # ClawRouter
 
-Smart LLM router for autonomous agents. 55+ models. Wallet-based auth. USDC micropayments via x402.
+DeepSeek-only smart LLM router for autonomous agents. Local routing chooses between DeepSeek V4 Flash and DeepSeek V4 Pro, with an `auto` model ID for cost-aware selection.
 
 ## Commands
 
@@ -20,27 +20,25 @@ npm run format           # prettier
 src/
 ├── index.ts             # Library entry point
 ├── cli.ts               # CLI entry point
-├── auth.ts              # Wallet-based authentication
-├── balance.ts           # USDC balance management
 ├── models.ts            # Model registry and scoring
 ├── config.ts            # Configuration
 ├── errors.ts            # Error classification
 ├── logger.ts            # Logging
 ├── journal.ts           # Request journaling
-├── exclude-models.ts    # Model exclusion logic
 ├── dedup.ts             # Request deduplication
 ├── fs-read.ts           # Filesystem reading
 ├── compression/         # Request/response compression
-├── doctor.ts            # Diagnostic tool
-└── partners/            # Partner integrations
+├── direct-proxy.ts      # Local OpenAI-compatible DeepSeek proxy
+├── provider.ts          # OpenClaw provider registration
+└── router/              # Local routing classifier and strategy
 ```
 
 ## Key dependencies
 
-- `@x402/fetch`, `@x402/evm`, `@x402/svm` — x402 payment protocol
-- `viem` — Ethereum interaction
-- `@solana/kit` — Solana interaction
-- `@scure/bip32`, `@scure/bip39` — Wallet key derivation
+- `openclaw` — optional peer dependency for plugin integration
+- `vitest` — test runner
+- `tsup` — ESM build pipeline
+- `typescript-eslint` — linting
 
 ## Conventions
 
