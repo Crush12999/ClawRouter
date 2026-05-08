@@ -81,14 +81,16 @@ curl http://127.0.0.1:8402/v1/models
 
 ## OpenAI-compatible 调用示例
 
-本地代理使用环境变量里的 `DEEPSEEK_API_KEY` 请求上游服务。客户端侧的 `api_key` 只需要满足客户端库的参数要求，可以填任意占位值。
+本地代理会透传客户端请求里的 `Authorization` header。如果你使用 OpenAI SDK，`api_key` 请填写真实上游 key，通常和 `DEEPSEEK_API_KEY` 保持一致；如果客户端没有发送 `Authorization`，代理才会使用环境变量里的 `DEEPSEEK_API_KEY`。
 
 ```python
+import os
+
 from openai import OpenAI
 
 client = OpenAI(
     base_url="http://127.0.0.1:8402/v1",
-    api_key="local-placeholder",
+    api_key=os.environ["DEEPSEEK_API_KEY"],
 )
 
 resp = client.chat.completions.create(
@@ -138,7 +140,7 @@ deepseek-v4-pro
 clawrouter setup
 ```
 
-然后重启 OpenClaw gateway，让新的 provider 配置生效。
+`setup` 会触发当前插件的运行时 provider 配置路径，并输出集成提示；它不会写入你的 OpenClaw 配置文件。若你通过 OpenClaw 加载插件，请重启 gateway，让插件重新注册本地 provider。
 
 ## 会话固定
 
