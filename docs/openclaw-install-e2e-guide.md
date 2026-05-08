@@ -41,6 +41,35 @@ openclaw plugins install --dangerously-force-unsafe-install --link .
 
 这个提示是预期内的：ClawRouter 需要读取 DeepSeek 配置，并把请求转发到上游 API。使用强制安装前请确认当前源码可信。
 
+如果要模拟服务器实测，不要使用 `--link`，而是先打包再安装 tarball：
+
+```bash
+npm run build
+npm pack --json
+openclaw plugins install --dangerously-force-unsafe-install --force ./blockrun-clawrouter-0.12.187.tgz
+```
+
+实测不带 `--dangerously-force-unsafe-install` 会被 OpenClaw 拦截：
+
+```bash
+openclaw plugins install --force ./blockrun-clawrouter-0.12.187.tgz
+```
+
+典型错误：
+
+```text
+Plugin "clawrouter" installation blocked: dangerous code patterns detected:
+Environment variable access combined with network send
+```
+
+当前插件会读取 DeepSeek 配置并向上游 API 发请求，因此发布包安装也需要显式确认。被拦截的失败安装不会覆盖已经安装好的插件；可以用下面命令确认现有安装状态：
+
+```bash
+openclaw plugins inspect clawrouter
+openclaw health --json
+curl --noproxy '*' http://127.0.0.1:8402/health
+```
+
 安装后刷新 registry：
 
 ```bash
@@ -425,6 +454,14 @@ openclaw plugins install --dangerously-force-unsafe-install --link .
 ```
 
 只在确认源码可信时使用。
+
+发布包安装同样会触发这条安全扫描，需要显式确认：
+
+```bash
+openclaw plugins install --dangerously-force-unsafe-install --force ./blockrun-clawrouter-0.12.187.tgz
+```
+
+如果省略 `--dangerously-force-unsafe-install`，OpenClaw 会拒绝安装，不会把插件装入 `~/.openclaw/extensions/clawrouter`。
 
 ### 2. `openclaw health` 里没有 `clawrouter`
 
