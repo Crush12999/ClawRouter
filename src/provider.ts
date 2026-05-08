@@ -20,12 +20,7 @@ export const deepSeekRouterProvider: ProviderPlugin = {
   aliases: ["deepseek"],
   envVars: ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL"],
   get models() {
-    return buildProviderModels(
-      activeProxy?.baseUrl ?? `http://127.0.0.1:${getRouterPort()}`,
-    );
+    return buildProviderModels(activeProxy?.baseUrl ?? `http://127.0.0.1:${getRouterPort()}`);
   },
   auth: [],
 };
-
-// Temporary compatibility until old imports are removed.
-export const blockrunProvider = deepSeekRouterProvider;

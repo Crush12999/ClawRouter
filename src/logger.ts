@@ -2,7 +2,7 @@
  * Usage Logger
  *
  * Logs every LLM request as a JSON line to a daily log file.
- * Files: ~/.openclaw/blockrun/logs/usage-YYYY-MM-DD.jsonl
+ * Files: ~/.openclaw/clawrouter/logs/usage-YYYY-MM-DD.jsonl
  *
  * MVP: append-only JSON lines. No rotation, no cleanup.
  * Logging never breaks the request flow — all errors are swallowed.
@@ -26,13 +26,9 @@ export type UsageEntry = {
   inputTokens?: number;
   /** Output (completion) tokens reported by the provider */
   outputTokens?: number;
-  /** Partner service ID (e.g., "image_generation") — only set for partner API calls */
-  partnerId?: string;
-  /** Partner service name (e.g., "BlockRun") — only set for partner API calls */
-  service?: string;
 };
 
-const LOG_DIR = join(homedir(), ".openclaw", "blockrun", "logs");
+const LOG_DIR = join(homedir(), ".openclaw", "clawrouter", "logs");
 let dirReady = false;
 
 async function ensureDir(): Promise<void> {

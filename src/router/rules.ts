@@ -1,5 +1,5 @@
 /**
- * Rule-Based Classifier (v2 — Weighted Scoring)
+ * Rule Classifier (v2 — Weighted Scoring)
  *
  * Scores a request across 14 weighted dimensions and maps the aggregate
  * score to a tier using configurable boundaries. Confidence is calibrated

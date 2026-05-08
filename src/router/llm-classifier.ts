@@ -42,7 +42,7 @@ export async function classifyByLLM(
   prompt: string,
   config: LLMClassifierConfig,
   payFetch: PayFetch,
-  apiBase: string,
+  apiRoot: string,
 ): Promise<{ tier: Tier; confidence: number }> {
   const truncated = prompt.slice(0, config.truncationChars);
 
@@ -54,7 +54,7 @@ export async function classifyByLLM(
   }
 
   try {
-    const response = await payFetch(`${apiBase}/v1/chat/completions`, {
+    const response = await payFetch(`${apiRoot}/v1/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

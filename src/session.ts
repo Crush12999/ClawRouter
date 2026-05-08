@@ -26,7 +26,7 @@ export type SessionEntry = {
   strikes: number; // Consecutive similar request count
   escalated: boolean; // Whether session was already escalated via three-strike
   // --- Cost accumulation for maxCostPerRun ---
-  sessionCostMicros: bigint; // Total estimated cost for this session run (USDC 6-decimal)
+  sessionCostMicros: bigint; // Total estimated cost for this session run (USD micro-units)
 };
 
 export type SessionConfig = {
@@ -235,7 +235,7 @@ export class SessionStore {
 
   /**
    * Add cost to a session's running total for maxCostPerRun tracking.
-   * Cost is in USDC 6-decimal units (micros).
+   * Cost is in USD micro-units.
    * Creates a cost-tracking-only entry if none exists (e.g., explicit model requests
    * that never go through the routing path).
    */

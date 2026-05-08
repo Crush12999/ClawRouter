@@ -25,7 +25,7 @@ export type DeepSeekRouterConfigInput = Partial<
   sessionPinning?: boolean;
 };
 
-function normalizeBaseUrl(url: string): string {
+function normalizeApiRoot(url: string): string {
   return url.replace(/\/+$/, "");
 }
 
@@ -61,7 +61,7 @@ export function parseHeaderJson(value: string | undefined): Record<string, strin
 
 export function resolveDeepSeekConfig(input: DeepSeekRouterConfigInput = {}): DeepSeekRouterConfig {
   const envHeaders = parseHeaderJson(process.env.DEEPSEEK_ROUTER_HEADERS);
-  const baseUrl = normalizeBaseUrl(
+  const baseUrl = normalizeApiRoot(
     input.baseUrl ?? process.env.DEEPSEEK_BASE_URL ?? DEFAULT_DEEPSEEK_BASE_URL,
   );
 

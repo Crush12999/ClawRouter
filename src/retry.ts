@@ -9,7 +9,7 @@
 export type RetryConfig = {
   /** Maximum number of retries (default: 2) */
   maxRetries: number;
-  /** Base delay in ms for exponential backoff (default: 500) */
+  /** Initial delay in ms for exponential backoff (default: 500) */
   baseDelayMs: number;
   /** HTTP status codes that trigger a retry (default: [429, 502, 503, 504]) */
   retryableCodes: number[];
@@ -30,7 +30,7 @@ function sleep(ms: number): Promise<void> {
 /**
  * Wrap a fetch-like function with retry logic and exponential backoff.
  *
- * @param fetchFn - The fetch function to wrap (can be standard fetch or x402 payFetch)
+ * @param fetchFn - The fetch function to wrap
  * @param url - URL to fetch
  * @param init - Fetch init options
  * @param config - Retry configuration (optional, uses defaults)

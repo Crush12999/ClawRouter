@@ -1,52 +1,51 @@
 /**
  * Typed Error Classes for ClawRouter
  *
- * Provides structured errors for balance-related failures with
+ * Provides structured errors for budget-related failures with
  * all necessary information for user-friendly error messages.
  */
 
 /**
- * Thrown when wallet has insufficient USDC balance for a request.
+ * Thrown when the configured budget is insufficient for a request.
  */
 export class InsufficientFundsError extends Error {
   readonly code = "INSUFFICIENT_FUNDS" as const;
   readonly currentBalanceUSD: string;
   readonly requiredUSD: string;
-  readonly walletAddress: string;
+  readonly accountId?: string;
 
-  constructor(opts: { currentBalanceUSD: string; requiredUSD: string; walletAddress: string }) {
+  constructor(opts: { currentBalanceUSD: string; requiredUSD: string; accountId?: string }) {
     const msg = [
       `Insufficient balance. Current: ${opts.currentBalanceUSD}, Required: ${opts.requiredUSD}`,
       `Options:`,
-      `  1. Fund wallet: ${opts.walletAddress}`,
-      `  2. Use free model: /model free`,
+      `  1. Increase the configured budget${opts.accountId ? ` for ${opts.accountId}` : ""}`,
+      `  2. Choose a lower-cost model`,
     ].join("\n");
     super(msg);
     this.name = "InsufficientFundsError";
     this.currentBalanceUSD = opts.currentBalanceUSD;
     this.requiredUSD = opts.requiredUSD;
-    this.walletAddress = opts.walletAddress;
+    this.accountId = opts.accountId;
   }
 }
 
 /**
- * Thrown when wallet has no USDC balance (or effectively zero).
+ * Thrown when no budget is available for a request.
  */
-export class EmptyWalletError extends Error {
-  readonly code = "EMPTY_WALLET" as const;
-  readonly walletAddress: string;
+export class EmptyBudgetError extends Error {
+  readonly code = "EMPTY_BUDGET" as const;
+  readonly accountId?: string;
 
-  constructor(walletAddress: string) {
+  constructor(accountId?: string) {
     const msg = [
-      `No USDC balance.`,
+      `No available budget.`,
       `Options:`,
-      `  1. Fund wallet: ${walletAddress}`,
-      `  2. Use free model: /model free`,
-      `  3. Uninstall: bash ~/.openclaw/extensions/clawrouter/scripts/uninstall.sh`,
+      `  1. Increase the configured budget${accountId ? ` for ${accountId}` : ""}`,
+      `  2. Choose a lower-cost model`,
     ].join("\n");
     super(msg);
-    this.name = "EmptyWalletError";
-    this.walletAddress = walletAddress;
+    this.name = "EmptyBudgetError";
+    this.accountId = accountId;
   }
 }
 
@@ -58,22 +57,22 @@ export function isInsufficientFundsError(error: unknown): error is InsufficientF
 }
 
 /**
- * Type guard to check if an error is EmptyWalletError.
+ * Type guard to check if an error is EmptyBudgetError.
  */
-export function isEmptyWalletError(error: unknown): error is EmptyWalletError {
-  return error instanceof Error && (error as EmptyWalletError).code === "EMPTY_WALLET";
+export function isEmptyBudgetError(error: unknown): error is EmptyBudgetError {
+  return error instanceof Error && (error as EmptyBudgetError).code === "EMPTY_BUDGET";
 }
 
 /**
- * Type guard to check if an error is a balance-related error.
+ * Type guard to check if an error is a budget-related error.
  */
-export function isBalanceError(error: unknown): error is InsufficientFundsError | EmptyWalletError {
-  return isInsufficientFundsError(error) || isEmptyWalletError(error);
+export function isBudgetError(error: unknown): error is InsufficientFundsError | EmptyBudgetError {
+  return isInsufficientFundsError(error) || isEmptyBudgetError(error);
 }
 
 /**
  * Thrown when RPC call fails (network error, node down, etc).
- * Distinguishes infrastructure failures from actual empty wallets.
+ * Distinguishes upstream failures from exhausted budgets.
  */
 export class RpcError extends Error {
   readonly code = "RPC_ERROR" as const;

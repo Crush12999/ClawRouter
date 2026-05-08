@@ -48,7 +48,6 @@ export const DEEPSEEK_MODELS: DeepSeekModel[] = [
   },
 ];
 
-export const BLOCKRUN_MODELS = DEEPSEEK_MODELS;
 export const MODEL_ALIASES: Record<string, string> = {};
 
 const SUPPORTED_SET = new Set<string>(SUPPORTED_MODEL_IDS);
@@ -74,14 +73,14 @@ function toOpenClawModel(model: DeepSeekModel): ModelDefinitionConfig {
 export const OPENCLAW_MODELS: ModelDefinitionConfig[] = DEEPSEEK_MODELS.map(toOpenClawModel);
 export const VISIBLE_OPENCLAW_MODELS: ModelDefinitionConfig[] = OPENCLAW_MODELS;
 
-function normalizeBaseUrl(baseUrl: string): string {
+function normalizeProviderUrl(baseUrl: string): string {
   const normalized = baseUrl.replace(/\/+$/, "");
   return normalized.endsWith("/v1") ? normalized : `${normalized}/v1`;
 }
 
 export function buildProviderModels(baseUrl: string): ModelProviderConfig {
   return {
-    baseUrl: normalizeBaseUrl(baseUrl),
+    baseUrl: normalizeProviderUrl(baseUrl),
     api: "openai-completions",
     models: VISIBLE_OPENCLAW_MODELS,
   };
