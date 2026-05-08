@@ -11,6 +11,7 @@ type UpstreamRequest = {
 
 type UpstreamResponse = {
   status: number;
+  headers?: Record<string, string>;
   body?: Record<string, unknown>;
 };
 
@@ -86,7 +87,7 @@ async function createUpstream(
     };
 
     res
-      .writeHead(response.status, { "content-type": "application/json" })
+      .writeHead(response.status, { "content-type": "application/json", ...response.headers })
       .end(JSON.stringify(responseBody));
   });
 
@@ -239,15 +240,24 @@ describe("DeepSeek direct proxy", () => {
 
   it("falls back from explicit flash to pro on retryable upstream failure", async () => {
     const upstream = await createUpstream();
-    upstream.queue.push({ status: 503, body: { error: "busy" } }, { status: 200 });
+    upstream.queue.push(
+      {
+        status: 503,
+        body: { error: "busy", ignored: "x".repeat(256_000) },
+      },
+      { status: 200, body: { choices: [{ message: { content: "pro ok" } }] } },
+    );
     const proxy = await createProxy(upstream);
 
     const response = await postChat(proxy, {
       model: "deepseek-v4-flash",
       messages: [{ role: "user", content: "what is JSON?" }],
     });
+    const body = await response.text();
 
     expect(response.status).toBe(200);
+    expect(body).toContain("pro ok");
+    expect(body).not.toContain("busy");
     expect(response.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-pro");
     expect(response.headers.get("x-deepseek-router-fallback")).toBe("true");
     expect(upstream.requests.map((request) => request.body.model)).toEqual([
@@ -278,6 +288,27 @@ describe("DeepSeek direct proxy", () => {
       "deepseek-v4-flash",
       "deepseek-v4-pro",
     ]);
+  });
+
+  it("does not let upstream override router headers", async () => {
+    const upstream = await createUpstream();
+    upstream.queue.push({
+      status: 200,
+      headers: {
+        "x-deepseek-router-model": "malicious",
+        "x-deepseek-router-fallback": "malicious",
+      },
+    });
+    const proxy = await createProxy(upstream);
+
+    const response = await postChat(proxy, {
+      model: "auto",
+      messages: [{ role: "user", content: "what is JSON?" }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-deepseek-router-model")).toBe("deepseek-v4-flash");
+    expect(response.headers.get("x-deepseek-router-fallback")).toBe("false");
   });
 
   it("rejects unsupported models", async () => {

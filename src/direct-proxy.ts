@@ -148,9 +148,20 @@ function buildUpstreamHeaders(
 
 function copyResponseHeaders(upstream: Response, headers: Record<string, string>): void {
   upstream.headers.forEach((value, key) => {
-    if (RESPONSE_SKIP_HEADERS.has(key.toLowerCase())) return;
+    const normalized = key.toLowerCase();
+    if (RESPONSE_SKIP_HEADERS.has(normalized) || normalized.startsWith("x-deepseek-router-")) {
+      return;
+    }
     headers[key] = value;
   });
+}
+
+async function discardResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Best-effort cleanup before retrying another upstream model.
+  }
 }
 
 async function streamResponseBody(upstream: Response, res: ServerResponse): Promise<void> {
@@ -333,6 +344,9 @@ async function proxyChatCompletion(
   let attempt = await fetchUpstream(cfg, upstreamHeaders, body, selected.model);
 
   if (!attempt.ok && selected.model === "deepseek-v4-flash") {
+    if ("response" in attempt) {
+      await discardResponseBody(attempt.response);
+    }
     fallback = true;
     actualModel = "deepseek-v4-pro";
     attempt = await fetchUpstream(cfg, upstreamHeaders, body, "deepseek-v4-pro");
@@ -363,8 +377,9 @@ async function proxyChatCompletion(
     return;
   }
 
-  const responseHeaders: Record<string, string> = { ...routerHeaders };
+  const responseHeaders: Record<string, string> = {};
   copyResponseHeaders(attempt.response, responseHeaders);
+  Object.assign(responseHeaders, routerHeaders);
   res.writeHead(attempt.response.status, responseHeaders);
   await streamResponseBody(attempt.response, res);
 }
