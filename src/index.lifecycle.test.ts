@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { OpenClawPluginService } from "./types.js";
+
 type TestApi = import("./types.js").OpenClawPluginApi & {
   registerProvider: ReturnType<typeof vi.fn>;
   registerImageGenerationProvider: ReturnType<typeof vi.fn>;
@@ -40,6 +42,22 @@ function createApi(pluginConfig: Record<string, unknown> = {}): TestApi {
     resolvePath: vi.fn((input: string) => input),
     on: vi.fn(),
   } as unknown as TestApi;
+}
+
+function firstRegisteredService(api: TestApi): OpenClawPluginService {
+  const service = api.registerService.mock.calls[0]?.[0] as OpenClawPluginService | undefined;
+  if (!service) {
+    throw new Error("Expected registerService to be called");
+  }
+  return service;
+}
+
+function firstMockArg<T>(mock: ReturnType<typeof vi.fn>): T {
+  const arg = mock.mock.calls[0]?.[0] as T | undefined;
+  if (arg === undefined) {
+    throw new Error("Expected mock to be called");
+  }
+  return arg;
 }
 
 describe("plugin lifecycle", () => {
@@ -86,7 +104,7 @@ describe("plugin lifecycle", () => {
     await plugin.register?.(api);
 
     expect(api.registerProvider).toHaveBeenCalledTimes(1);
-    expect(api.registerProvider.mock.calls[0]?.[0]).toMatchObject({
+    expect(firstMockArg(api.registerProvider)).toMatchObject({
       id: "deepseek-router",
       label: "DeepSeek Router",
     });
@@ -136,11 +154,10 @@ describe("plugin lifecycle", () => {
     });
 
     await plugin.register?.(api);
-    const service = api.registerService.mock.calls[0]?.[0] as { start: () => Promise<void> };
-    await service.start();
+    await firstRegisteredService(api).start();
 
     expect(startDirectProxy).toHaveBeenCalledTimes(1);
-    expect(startDirectProxy.mock.calls[0]?.[0]).toMatchObject({
+    expect(firstMockArg(startDirectProxy)).toMatchObject({
       apiKey: "plugin-key",
       baseUrl: "https://api.deepseek.example",
       port: 19192,
@@ -201,7 +218,9 @@ describe("plugin lifecycle", () => {
     expect(logger.info).toHaveBeenCalledWith(
       "DeepSeek Router runtime config is injected during plugin registration; CLI setup will be handled by the new CLI path.",
     );
-    expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(/wallet|x402/i);
+    expect(logger.info.mock.calls.map((call) => call[0]).join("\n")).not.toMatch(
+      /auth profile|authentication profile|wallet|x402/i,
+    );
   });
 
   it("does not expose a legacy auth profile injection API", async () => {

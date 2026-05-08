@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BLOCKRUN_MODELS,
   DEEPSEEK_MODELS,
   MODEL_ALIASES,
   OPENCLAW_MODELS,
@@ -63,11 +62,7 @@ describe("DeepSeek model registry", () => {
     const cfg = buildProviderModels("http://127.0.0.1:8402");
     expect(cfg.baseUrl).toBe("http://127.0.0.1:8402/v1");
     expect(cfg.api).toBe("openai-completions");
-    expect(cfg.models.map((m) => m.id)).toEqual([
-      "auto",
-      "deepseek-v4-flash",
-      "deepseek-v4-pro",
-    ]);
+    expect(cfg.models.map((m) => m.id)).toEqual(["auto", "deepseek-v4-flash", "deepseek-v4-pro"]);
     expect(buildProviderModels("http://127.0.0.1:8402/v1").baseUrl).toBe(
       "http://127.0.0.1:8402/v1",
     );
@@ -85,12 +80,10 @@ describe("DeepSeek model registry", () => {
     expect(getModelContextWindow("deepseek-v4-pro")).toBeGreaterThan(0);
   });
 
-  it("keeps temporary compatibility exports DeepSeek-only", () => {
-    expect(BLOCKRUN_MODELS.map((m) => m.id)).toEqual([
-      "auto",
-      "deepseek-v4-flash",
-      "deepseek-v4-pro",
-    ]);
+  it("does not expose legacy compatibility model exports", async () => {
+    const exports = await import("./models.js");
+
+    expect("BLOCKRUN_MODELS" in exports).toBe(false);
     expect(MODEL_ALIASES).toEqual({});
     expect(getActivePromoPrice(DEEPSEEK_MODELS[1])).toBeUndefined();
     expect(getAgenticModels()).toEqual(["deepseek-v4-pro"]);
