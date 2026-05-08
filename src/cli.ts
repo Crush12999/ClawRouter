@@ -17,6 +17,16 @@ export type CliArgs = {
   unknown: string[];
 };
 
+type SignalName = "SIGINT" | "SIGTERM";
+
+export type CliRuntime = {
+  log: (message: string) => void;
+  error: (message: string) => void;
+  exit: (code: number) => void;
+  onSignal: (signal: SignalName, listener: () => void) => void;
+  startProxy: typeof startDirectProxy;
+};
+
 export function isMain(moduleUrl = import.meta.url, argvEntry = process.argv[1]): boolean {
   if (!argvEntry) return false;
 
@@ -29,8 +39,8 @@ export function isMain(moduleUrl = import.meta.url, argvEntry = process.argv[1])
   }
 }
 
-function printHelp(): void {
-  console.log(`
+function helpText(): string {
+  return `
 DeepSeek Router v${VERSION}
 
 Usage:
@@ -49,7 +59,11 @@ Environment Variables:
   DEEPSEEK_BASE_URL          DeepSeek-compatible API base URL
   DEEPSEEK_ROUTER_PORT       Default local proxy port
   DEEPSEEK_ROUTER_HEADERS    Extra upstream headers as JSON
-`);
+`;
+}
+
+function printHelp(log: (message: string) => void): void {
+  log(helpText());
 }
 
 export async function queryProxy(path: string, port: number): Promise<unknown> {
@@ -58,10 +72,10 @@ export async function queryProxy(path: string, port: number): Promise<unknown> {
   return res.json();
 }
 
-async function cmdSetup(): Promise<void> {
+async function cmdSetup(log: (message: string) => void): Promise<void> {
   const { injectModelsConfig } = await import("./index.js");
-  injectModelsConfig({ info: console.log });
-  console.log("DeepSeek Router setup complete. Restart OpenClaw gateway to load it.");
+  injectModelsConfig({ info: log });
+  log("DeepSeek Router setup complete. Restart OpenClaw gateway to load it.");
 }
 
 function parsePort(value: string | undefined): number | undefined {
@@ -109,43 +123,54 @@ export function parseArgs(args: string[]): CliArgs {
   return result;
 }
 
-function writeJson(data: unknown): void {
-  console.log(JSON.stringify(data, null, 2));
+function writeJson(data: unknown, log: (message: string) => void): void {
+  log(JSON.stringify(data, null, 2));
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+export async function runCli(rawArgs: string[], runtime: Partial<CliRuntime> = {}): Promise<void> {
+  const log = runtime.log ?? console.log;
+  const error = runtime.error ?? console.error;
+  const exit = runtime.exit ?? process.exit;
+  const onSignal = runtime.onSignal ?? ((signal, listener) => process.once(signal, listener));
+  const startProxy = runtime.startProxy ?? startDirectProxy;
+  const args = parseArgs(rawArgs);
 
   if (args.version) {
-    console.log(VERSION);
-    process.exit(0);
+    log(VERSION);
+    exit(0);
+    return;
   }
 
   if (args.help) {
-    printHelp();
-    process.exit(0);
+    printHelp(log);
+    exit(0);
+    return;
   }
 
   if (args.unknown.length > 0) {
-    console.error(`Unsupported command: ${args.unknown.join(" ")}`);
-    process.exit(1);
+    error(`Unsupported command: ${args.unknown.join(" ")}`);
+    exit(1);
+    return;
   }
 
   if (args.setup) {
-    await cmdSetup();
-    process.exit(0);
+    await cmdSetup(log);
+    exit(0);
+    return;
   }
 
   const port = args.port ?? getRouterPort();
 
   if (args.queryStatus) {
-    writeJson(await queryProxy("/health", port));
-    process.exit(0);
+    writeJson(await queryProxy("/health", port), log);
+    exit(0);
+    return;
   }
 
   if (args.queryModels) {
-    writeJson(await queryProxy("/v1/models", port));
-    process.exit(0);
+    writeJson(await queryProxy("/v1/models", port), log);
+    exit(0);
+    return;
   }
 
   const cfg = resolveDeepSeekConfig({ port });
@@ -157,35 +182,41 @@ async function main(): Promise<void> {
     closing = true;
     try {
       await proxy?.close();
-      process.exit(0);
-    } catch (error) {
-      console.error(
+      exit(0);
+    } catch (closeError) {
+      error(
         `DeepSeek Router proxy close failed: ${
-          error instanceof Error ? error.message : String(error)
+          closeError instanceof Error ? closeError.message : String(closeError)
         }`,
       );
-      process.exit(1);
+      exit(1);
     }
   };
 
-  process.once("SIGINT", () => {
+  onSignal("SIGINT", () => {
     void close();
   });
-  process.once("SIGTERM", () => {
+  onSignal("SIGTERM", () => {
     void close();
   });
 
-  proxy = await startDirectProxy({
+  proxy = await startProxy({
     ...cfg,
     onReady: (handle) => {
-      console.log(`DeepSeek Router proxy listening on ${handle.baseUrl}`);
+      log(`DeepSeek Router proxy listening on ${handle.baseUrl}`);
     },
-    onError: (error) => {
-      console.error(
-        `DeepSeek Router proxy error: ${error instanceof Error ? error.message : String(error)}`,
+    onError: (proxyError) => {
+      error(
+        `DeepSeek Router proxy error: ${
+          proxyError instanceof Error ? proxyError.message : String(proxyError)
+        }`,
       );
     },
   });
+}
+
+async function main(): Promise<void> {
+  await runCli(process.argv.slice(2));
 }
 
 if (isMain()) {
