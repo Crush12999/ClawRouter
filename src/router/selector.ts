@@ -10,8 +10,6 @@ import type { Tier, TierConfig, RoutingDecision } from "./types.js";
 export type ModelPricing = {
   inputPrice: number; // per 1M tokens
   outputPrice: number; // per 1M tokens
-  /** Active promo flat price per request (overrides token-based pricing when set) */
-  flatPrice?: number;
 };
 
 const BASELINE_MODEL_ID = "anthropic/claude-opus-4.7";
@@ -40,15 +38,11 @@ export function selectModel(
   const model = tierConfig.primary;
   const pricing = modelPricing.get(model);
 
-  let costEstimate: number;
-  if (pricing?.flatPrice !== undefined) {
-    costEstimate = pricing.flatPrice;
-  } else {
-    const inputPrice = pricing?.inputPrice ?? 0;
-    const outputPrice = pricing?.outputPrice ?? 0;
-    costEstimate =
-      (estimatedInputTokens / 1_000_000) * inputPrice + (maxOutputTokens / 1_000_000) * outputPrice;
-  }
+  const inputPrice = pricing?.inputPrice ?? 0;
+  const outputPrice = pricing?.outputPrice ?? 0;
+  const inputCost = (estimatedInputTokens / 1_000_000) * inputPrice;
+  const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
+  const costEstimate = inputCost + outputCost;
 
   // Baseline: what Claude Opus 4.5 would cost (the premium reference)
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
@@ -91,11 +85,6 @@ export function getFallbackChain(tier: Tier, tierConfigs: Record<Tier, TierConfi
  * Calculate cost for a specific model (used when fallback model is used).
  * Returns updated cost fields for RoutingDecision.
  */
-// Server-side margin applied to all x402 payments (must match blockrun server's MARGIN_PERCENT)
-const SERVER_MARGIN_PERCENT = 5;
-// Minimum payment enforced by CDP Facilitator (must match blockrun server's MIN_PAYMENT_USD)
-const MIN_PAYMENT_USD = 0.001;
-
 export function calculateModelCost(
   model: string,
   modelPricing: Map<string, ModelPricing>,
@@ -105,22 +94,11 @@ export function calculateModelCost(
 ): { costEstimate: number; baselineCost: number; savings: number } {
   const pricing = modelPricing.get(model);
 
-  let costEstimate: number;
-  if (pricing?.flatPrice !== undefined) {
-    // Active promo: fixed cost per request
-    costEstimate = Math.max(pricing.flatPrice * (1 + SERVER_MARGIN_PERCENT / 100), MIN_PAYMENT_USD);
-  } else {
-    // Defensive: guard against undefined price fields (not just undefined pricing)
-    const inputPrice = pricing?.inputPrice ?? 0;
-    const outputPrice = pricing?.outputPrice ?? 0;
-    const inputCost = (estimatedInputTokens / 1_000_000) * inputPrice;
-    const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
-    // Include server margin + minimum payment to match actual x402 charge
-    costEstimate = Math.max(
-      (inputCost + outputCost) * (1 + SERVER_MARGIN_PERCENT / 100),
-      MIN_PAYMENT_USD,
-    );
-  }
+  const inputPrice = pricing?.inputPrice ?? 0;
+  const outputPrice = pricing?.outputPrice ?? 0;
+  const inputCost = (estimatedInputTokens / 1_000_000) * inputPrice;
+  const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
+  const costEstimate = inputCost + outputCost;
 
   // Baseline: what Claude Opus 4.5 would cost (the premium reference)
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
