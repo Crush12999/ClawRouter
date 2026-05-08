@@ -44,7 +44,7 @@ export function selectModel(
   const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
   const costEstimate = inputCost + outputCost;
 
-  // Baseline comparison uses the strongest configured model when pricing data is available.
+  // Baseline is a fixed historical Opus reference for savings reporting.
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
   const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
   const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;
@@ -83,6 +83,8 @@ export function getFallbackChain(tier: Tier, tierConfigs: Record<Tier, TierConfi
 
 /**
  * Calculate cost for a specific model (used when fallback model is used).
+ * In direct DeepSeek mode this is a pure token-price estimate. It does not
+ * include margin, minimum charge, or flat promotion pricing.
  * Returns updated cost fields for RoutingDecision.
  */
 export function calculateModelCost(
@@ -100,7 +102,7 @@ export function calculateModelCost(
   const outputCost = (maxOutputTokens / 1_000_000) * outputPrice;
   const costEstimate = inputCost + outputCost;
 
-  // Baseline comparison uses the strongest configured model when pricing data is available.
+  // Baseline is a fixed historical Opus reference for savings reporting.
   const opusPricing = modelPricing.get(BASELINE_MODEL_ID);
   const opusInputPrice = opusPricing?.inputPrice ?? BASELINE_INPUT_PRICE;
   const opusOutputPrice = opusPricing?.outputPrice ?? BASELINE_OUTPUT_PRICE;

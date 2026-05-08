@@ -32,5 +32,7 @@ describe("DeepSeek routing strategy", () => {
   it("routes tool requests to pro", () => {
     const decision = route("update the repository files", undefined, 4096, opts(true));
     expect(decision.model).toBe("deepseek-v4-pro");
+    expect(decision.profile).toBe("agentic");
+    expect(decision.tierConfigs).toEqual(DEFAULT_ROUTING_CONFIG.agenticTiers);
   });
 });
