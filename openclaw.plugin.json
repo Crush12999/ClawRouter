@@ -2,6 +2,11 @@
   "id": "clawrouter",
   "name": "ClawRouter",
   "description": "DeepSeek-only smart LLM router for OpenClaw direct proxy routing",
+  "enabledByDefault": true,
+  "activation": {
+    "onStartup": true
+  },
+  "providers": ["deepseek-router"],
   "configSchema": {
     "type": "object",
     "properties": {
