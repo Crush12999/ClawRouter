@@ -31,6 +31,7 @@ function normalizeBaseUrl(url: string): string {
 
 function parsePort(value: string | undefined): number | undefined {
   if (!value) return undefined;
+  if (!/^\d+$/.test(value)) return undefined;
   const parsed = Number.parseInt(value, 10);
   if (!Number.isInteger(parsed) || parsed <= 0 || parsed >= 65536) return undefined;
   return parsed;

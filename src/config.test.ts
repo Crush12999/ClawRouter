@@ -64,8 +64,27 @@ describe("DeepSeek router config", () => {
     expect(() => parseHeaderJson("{bad json")).toThrow("DEEPSEEK_ROUTER_HEADERS");
   });
 
+  it("rejects headers JSON arrays", () => {
+    expect(() => parseHeaderJson("[]")).toThrow("DEEPSEEK_ROUTER_HEADERS");
+  });
+
+  it("rejects headers JSON primitives", () => {
+    expect(() => parseHeaderJson("42")).toThrow("DEEPSEEK_ROUTER_HEADERS");
+  });
+
+  it("rejects non-string header values", () => {
+    expect(() => parseHeaderJson(JSON.stringify({ "X-Team": 123 }))).toThrow(
+      "DEEPSEEK_ROUTER_HEADERS",
+    );
+  });
+
   it("ignores invalid port values", () => {
     process.env.DEEPSEEK_ROUTER_PORT = "not-a-port";
+    expect(resolveDeepSeekConfig().port).toBe(DEFAULT_ROUTER_PORT);
+  });
+
+  it("ignores partially numeric port values", () => {
+    process.env.DEEPSEEK_ROUTER_PORT = "123abc";
     expect(resolveDeepSeekConfig().port).toBe(DEFAULT_ROUTER_PORT);
   });
 });
