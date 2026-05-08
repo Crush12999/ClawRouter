@@ -25,11 +25,6 @@
   },
   "files": [
     "dist",
-    "docs/*.md",
-    "docs/*.png",
-    "scripts",
-    "skills",
-    "src/top-models.json",
     "openclaw.plugin.json"
   ],
   "scripts": {
