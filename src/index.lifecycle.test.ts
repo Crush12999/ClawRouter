@@ -1,710 +1,197 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("node:fs", () => ({
-  writeFileSync: vi.fn(),
-  existsSync: vi.fn(() => false),
-  readdirSync: vi.fn(() => []),
-  mkdirSync: vi.fn(),
-  copyFileSync: vi.fn(),
-  renameSync: vi.fn(),
-}));
+type TestApi = import("./types.js").OpenClawPluginApi & {
+  registerProvider: ReturnType<typeof vi.fn>;
+  registerImageGenerationProvider: ReturnType<typeof vi.fn>;
+  registerMusicGenerationProvider: ReturnType<typeof vi.fn>;
+  registerVideoGenerationProvider: ReturnType<typeof vi.fn>;
+  registerWebSearchProvider: ReturnType<typeof vi.fn>;
+  registerService: ReturnType<typeof vi.fn>;
+};
 
-vi.mock("node:net", () => ({
-  connect: vi.fn(() => {
-    const handlers: Record<string, (() => void) | undefined> = {};
-    const socket = {
-      destroy: vi.fn(),
-      on: vi.fn((event: string, handler: () => void) => {
-        handlers[event] = handler;
-        return socket;
-      }),
-      setTimeout: vi.fn(() => socket),
-    };
-    setTimeout(() => handlers.error?.(), 0);
-    return socket;
-  }),
-}));
+const visibleModels = [
+  { id: "auto", name: "Auto" },
+  { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash" },
+  { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+];
+
+function createApi(pluginConfig: Record<string, unknown> = {}): TestApi {
+  return {
+    id: "test",
+    name: "test",
+    source: "local",
+    config: {},
+    pluginConfig,
+    logger: {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    },
+    registerProvider: vi.fn(),
+    registerImageGenerationProvider: vi.fn(),
+    registerMusicGenerationProvider: vi.fn(),
+    registerVideoGenerationProvider: vi.fn(),
+    registerWebSearchProvider: vi.fn(),
+    registerTool: vi.fn(),
+    registerHook: vi.fn(),
+    registerHttpRoute: vi.fn(),
+    registerService: vi.fn(),
+    registerCommand: vi.fn(),
+    resolvePath: vi.fn((input: string) => input),
+    on: vi.fn(),
+  } as unknown as TestApi;
+}
 
 describe("plugin lifecycle", () => {
   afterEach(() => {
-    vi.useRealTimers();
     vi.resetModules();
-    const proc = process as NodeJS.Process & {
-      __clawrouterProxyStarted?: boolean;
-      __clawrouterDeferredStartTimer?: ReturnType<typeof setTimeout>;
-      __clawrouterStartupGeneration?: number;
-      __clawrouterStartedWithEmptyConfig?: boolean;
-      __clawrouterStartupPhase?: "idle" | "probing" | "starting" | "running";
-    };
-    proc.__clawrouterProxyStarted = undefined;
-    proc.__clawrouterDeferredStartTimer = undefined;
-    proc.__clawrouterStartupGeneration = undefined;
-    proc.__clawrouterStartedWithEmptyConfig = undefined;
-    proc.__clawrouterStartupPhase = undefined;
+    vi.doUnmock("./provider.js");
+    vi.doUnmock("./direct-proxy.js");
+    vi.doUnmock("./config.js");
+    vi.doUnmock("./models.js");
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
   });
 
-  it("clears deferred proxy startup state during deactivate", async () => {
-    vi.useFakeTimers();
+  it("registers only the deepseek-router provider and injects runtime model config", async () => {
+    const startDirectProxy = vi.fn(async () => ({
+      port: 19191,
+      baseUrl: "http://127.0.0.1:19191",
+      close: vi.fn(),
+    }));
+
+    vi.doMock("./direct-proxy.js", () => ({ startDirectProxy }));
+    vi.doMock("./config.js", () => ({
+      resolveDeepSeekConfig: vi.fn(() => ({
+        apiKey: "cfg-key",
+        baseUrl: "https://deepseek.test",
+        headers: {},
+        port: 19191,
+        defaultModel: "auto",
+        sessionPinning: true,
+      })),
+    }));
+    vi.doMock("./models.js", () => ({
+      VISIBLE_OPENCLAW_MODELS: visibleModels,
+      buildProviderModels: vi.fn((baseUrl: string) => ({
+        baseUrl: baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`,
+        api: "openai-completions",
+        models: visibleModels,
+      })),
+    }));
 
     const { default: plugin } = await import("./index.js");
-    const proc = process as NodeJS.Process & {
-      __clawrouterProxyStarted?: boolean;
-      __clawrouterDeferredStartTimer?: ReturnType<typeof setTimeout>;
+    const api = createApi({ apiKey: "cfg-key", baseUrl: "https://deepseek.test" });
+
+    await plugin.register?.(api);
+
+    expect(api.registerProvider).toHaveBeenCalledTimes(1);
+    expect(api.registerProvider.mock.calls[0]?.[0]).toMatchObject({
+      id: "deepseek-router",
+      label: "DeepSeek Router",
+    });
+    expect(api.config.models?.providers?.["deepseek-router"]).toEqual({
+      baseUrl: "http://127.0.0.1:19191/v1",
+      api: "openai-completions",
+      apiKey: "deepseek-router-proxy",
+      models: visibleModels,
+    });
+    expect(api.registerImageGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerMusicGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerVideoGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerWebSearchProvider).not.toHaveBeenCalled();
+  });
+
+  it("starts the direct proxy with apiKey and baseUrl from pluginConfig", async () => {
+    const handle = {
+      port: 19192,
+      baseUrl: "http://127.0.0.1:19192",
+      close: vi.fn(),
     };
+    const startDirectProxy = vi.fn(async () => handle);
+    const setActiveProxy = vi.fn();
 
-    let fired = false;
-    proc.__clawrouterProxyStarted = true;
-    proc.__clawrouterDeferredStartTimer = setTimeout(() => {
-      fired = true;
-    }, 250);
-
-    plugin.deactivate?.({
-      logger: {
-        info: vi.fn(),
-        warn: vi.fn(),
-        error: vi.fn(),
-      },
-    } as unknown as import("./types.js").OpenClawPluginApi);
-
-    await vi.advanceTimersByTimeAsync(300);
-
-    expect(fired).toBe(false);
-    expect(proc.__clawrouterProxyStarted).toBe(false);
-    expect(proc.__clawrouterDeferredStartTimer).toBeUndefined();
-  });
-
-  it("restarts a provisional default-config proxy when populated pluginConfig arrives later", async () => {
-    vi.useFakeTimers();
-
-    const firstClose = vi.fn(async () => {});
-    const secondClose = vi.fn(async () => {});
-    const startProxy = vi
-      .fn()
-      .mockResolvedValueOnce({
-        close: firstClose,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      })
-      .mockResolvedValueOnce({
-        close: secondClose,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      });
-
-    vi.doMock("./proxy.js", () => ({
-      getProxyPort: () => 8402,
-      startProxy,
-    }));
-    vi.doMock("./auth.js", () => ({
-      resolveOrGenerateWalletKey: vi.fn(async () => ({
-        key: "0x1234567890123456789012345678901234567890123456789012345678901234",
-        address: "0x1111111111111111111111111111111111111111",
-        source: "saved",
-      })),
-      setupSolana: vi.fn(),
-      savePaymentChain: vi.fn(),
-      resolvePaymentChain: vi.fn(async () => "base"),
-      WALLET_FILE: "/tmp/wallet",
-      MNEMONIC_FILE: "/tmp/mnemonic",
-    }));
     vi.doMock("./provider.js", () => ({
-      blockrunProvider: { id: "blockrun" },
-      setActiveProxy: vi.fn(),
+      deepSeekRouterProvider: { id: "deepseek-router", auth: [] },
+      setActiveProxy,
+    }));
+    vi.doMock("./direct-proxy.js", () => ({ startDirectProxy }));
+    vi.doMock("./config.js", () => ({
+      resolveDeepSeekConfig: vi.fn((input: Record<string, unknown>) => ({
+        ...input,
+        headers: {},
+        port: 19192,
+        defaultModel: "auto",
+        sessionPinning: true,
+      })),
     }));
     vi.doMock("./models.js", () => ({
-      OPENCLAW_MODELS: [],
-      VISIBLE_OPENCLAW_MODELS: [],
+      VISIBLE_OPENCLAW_MODELS: visibleModels,
     }));
-    vi.doMock("./web-search-provider.js", () => ({
-      BLOCKRUN_EXA_PROVIDER_ID: "blockrun-exa",
-      blockrunExaWebSearchProvider: { id: "blockrun-exa" },
-    }));
-    vi.doMock("./partners/index.js", () => ({
-      buildPartnerTools: vi.fn(() => []),
-      PARTNER_SERVICES: [],
-    }));
-    vi.doMock("./commands/stats.js", () => ({
-      createStatsCommand: vi.fn(() => ({ name: "stats", handler: vi.fn() })),
-    }));
-    vi.doMock("./commands/exclude.js", () => ({
-      createExcludeCommand: vi.fn(() => ({ name: "exclude", handler: vi.fn() })),
-    }));
-    vi.doMock("./mcp-config.js", () => ({
-      BLOCKRUN_MCP_SERVER_NAME: "blockrun",
-      createBlockrunMcpServerDefinition: vi.fn(() => ({ command: "npx", args: [] })),
-      ensureBlockrunMcpServerConfig: vi.fn(() => ({ changed: false, status: "preserved" })),
-      removeManagedBlockrunMcpServerConfig: vi.fn(),
-    }));
-    vi.doMock("./version.js", () => ({
-      VERSION: "test",
-    }));
-    vi.doMock("./exclude-models.js", () => ({
-      loadExcludeList: vi.fn(() => new Set()),
-    }));
-
-    const createApi = (pluginConfig: Record<string, unknown>) =>
-      ({
-        id: "test",
-        name: "test",
-        source: "local",
-        config: {},
-        pluginConfig,
-        logger: {
-          info: vi.fn(),
-          warn: vi.fn(),
-          error: vi.fn(),
-        },
-        registerProvider: vi.fn(),
-        registerImageGenerationProvider: vi.fn(),
-        registerMusicGenerationProvider: vi.fn(),
-        registerWebSearchProvider: vi.fn(),
-        registerTool: vi.fn(),
-        registerHook: vi.fn(),
-        registerHttpRoute: vi.fn(),
-        registerService: vi.fn(),
-        registerCommand: vi.fn(),
-        resolvePath: vi.fn((input: string) => input),
-        on: vi.fn(),
-      }) as unknown as import("./types.js").OpenClawPluginApi;
-
-    const originalArgv = process.argv;
-    process.argv = [...originalArgv, "gateway"];
-
-    try {
-      const { default: plugin } = await import("./index.js");
-      const emptyApi = createApi({});
-      const configuredRouting = {
-        tiers: {
-          SIMPLE: { primary: "configured-model", fallback: [] },
-        },
-      };
-      const configuredApi = createApi({
-        routing: configuredRouting,
-      });
-
-      plugin.register?.(emptyApi);
-      await vi.advanceTimersByTimeAsync(300);
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(startProxy).toHaveBeenCalledTimes(1);
-      expect(startProxy.mock.calls[0]?.[0]?.routingConfig).toBeUndefined();
-
-      plugin.register?.(configuredApi);
-      await vi.runAllTimersAsync();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(firstClose).toHaveBeenCalledTimes(1);
-      expect(startProxy).toHaveBeenCalledTimes(2);
-      expect(startProxy.mock.calls[1]?.[0]?.routingConfig).toEqual(configuredRouting);
-      expect(secondClose).not.toHaveBeenCalled();
-    } finally {
-      process.argv = originalArgv;
-    }
-  });
-
-  it("restarts the queued configured proxy when provisional startup rejects after being superseded", async () => {
-    vi.useFakeTimers();
-
-    let rejectFirstStart!: (reason?: unknown) => void;
-    const secondClose = vi.fn(async () => {});
-    const startProxy = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((_, reject) => {
-            rejectFirstStart = reject;
-          }),
-      )
-      .mockResolvedValueOnce({
-        close: secondClose,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      });
-
-    vi.doMock("./proxy.js", () => ({
-      getProxyPort: () => 8402,
-      startProxy,
-    }));
-    vi.doMock("./auth.js", () => ({
-      resolveOrGenerateWalletKey: vi.fn(async () => ({
-        key: "0x1234567890123456789012345678901234567890123456789012345678901234",
-        address: "0x1111111111111111111111111111111111111111",
-        source: "saved",
-      })),
-      setupSolana: vi.fn(),
-      savePaymentChain: vi.fn(),
-      resolvePaymentChain: vi.fn(async () => "base"),
-      WALLET_FILE: "/tmp/wallet",
-      MNEMONIC_FILE: "/tmp/mnemonic",
-    }));
-    vi.doMock("./provider.js", () => ({
-      blockrunProvider: { id: "blockrun" },
-      setActiveProxy: vi.fn(),
-    }));
-    vi.doMock("./models.js", () => ({
-      OPENCLAW_MODELS: [],
-      VISIBLE_OPENCLAW_MODELS: [],
-    }));
-    vi.doMock("./web-search-provider.js", () => ({
-      BLOCKRUN_EXA_PROVIDER_ID: "blockrun-exa",
-      blockrunExaWebSearchProvider: { id: "blockrun-exa" },
-    }));
-    vi.doMock("./partners/index.js", () => ({
-      buildPartnerTools: vi.fn(() => []),
-      PARTNER_SERVICES: [],
-    }));
-    vi.doMock("./commands/stats.js", () => ({
-      createStatsCommand: vi.fn(() => ({ name: "stats", handler: vi.fn() })),
-    }));
-    vi.doMock("./commands/exclude.js", () => ({
-      createExcludeCommand: vi.fn(() => ({ name: "exclude", handler: vi.fn() })),
-    }));
-    vi.doMock("./mcp-config.js", () => ({
-      BLOCKRUN_MCP_SERVER_NAME: "blockrun",
-      createBlockrunMcpServerDefinition: vi.fn(() => ({ command: "npx", args: [] })),
-      ensureBlockrunMcpServerConfig: vi.fn(() => ({ changed: false, status: "preserved" })),
-      removeManagedBlockrunMcpServerConfig: vi.fn(),
-    }));
-    vi.doMock("./version.js", () => ({
-      VERSION: "test",
-    }));
-    vi.doMock("./exclude-models.js", () => ({
-      loadExcludeList: vi.fn(() => new Set()),
-    }));
-
-    const createApi = (pluginConfig: Record<string, unknown>) =>
-      ({
-        id: "test",
-        name: "test",
-        source: "local",
-        config: {},
-        pluginConfig,
-        logger: {
-          info: vi.fn(),
-          warn: vi.fn(),
-          error: vi.fn(),
-        },
-        registerProvider: vi.fn(),
-        registerImageGenerationProvider: vi.fn(),
-        registerMusicGenerationProvider: vi.fn(),
-        registerWebSearchProvider: vi.fn(),
-        registerTool: vi.fn(),
-        registerHook: vi.fn(),
-        registerHttpRoute: vi.fn(),
-        registerService: vi.fn(),
-        registerCommand: vi.fn(),
-        resolvePath: vi.fn((input: string) => input),
-        on: vi.fn(),
-      }) as unknown as import("./types.js").OpenClawPluginApi;
-
-    const originalArgv = process.argv;
-    process.argv = [...originalArgv, "gateway"];
-
-    try {
-      const { default: plugin } = await import("./index.js");
-      const emptyApi = createApi({});
-      const configuredRouting = {
-        tiers: {
-          SIMPLE: { primary: "configured-model", fallback: [] },
-        },
-      };
-      const configuredApi = createApi({
-        routing: configuredRouting,
-      });
-
-      plugin.register?.(emptyApi);
-      await vi.advanceTimersByTimeAsync(300);
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(startProxy).toHaveBeenCalledTimes(1);
-
-      plugin.register?.(configuredApi);
-      expect(startProxy).toHaveBeenCalledTimes(1);
-
-      rejectFirstStart(new Error("provisional startup failed"));
-      await vi.runAllTimersAsync();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(startProxy).toHaveBeenCalledTimes(2);
-      expect(startProxy.mock.calls[1]?.[0]?.routingConfig).toEqual(configuredRouting);
-      expect(secondClose).not.toHaveBeenCalled();
-    } finally {
-      process.argv = originalArgv;
-    }
-  });
-
-  it("keeps the newest populated pluginConfig when a later register arrives before provisional startup settles", async () => {
-    vi.useFakeTimers();
-
-    const firstClose = vi.fn(async () => {});
-    const secondClose = vi.fn(async () => {});
-    let resolveFirstStart!: (value: {
-      close: typeof firstClose;
-      balanceMonitor: { checkBalance: ReturnType<typeof vi.fn> };
-      solanaAddress?: string;
-    }) => void;
-    const startProxy = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveFirstStart = resolve;
-          }),
-      )
-      .mockResolvedValueOnce({
-        close: secondClose,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      });
-
-    vi.doMock("./proxy.js", () => ({
-      getProxyPort: () => 8402,
-      startProxy,
-    }));
-    vi.doMock("./auth.js", () => ({
-      resolveOrGenerateWalletKey: vi.fn(async () => ({
-        key: "0x1234567890123456789012345678901234567890123456789012345678901234",
-        address: "0x1111111111111111111111111111111111111111",
-        source: "saved",
-      })),
-      setupSolana: vi.fn(),
-      savePaymentChain: vi.fn(),
-      resolvePaymentChain: vi.fn(async () => "base"),
-      WALLET_FILE: "/tmp/wallet",
-      MNEMONIC_FILE: "/tmp/mnemonic",
-    }));
-    vi.doMock("./provider.js", () => ({
-      blockrunProvider: { id: "blockrun" },
-      setActiveProxy: vi.fn(),
-    }));
-    vi.doMock("./models.js", () => ({
-      OPENCLAW_MODELS: [],
-      VISIBLE_OPENCLAW_MODELS: [],
-    }));
-    vi.doMock("./web-search-provider.js", () => ({
-      BLOCKRUN_EXA_PROVIDER_ID: "blockrun-exa",
-      blockrunExaWebSearchProvider: { id: "blockrun-exa" },
-    }));
-    vi.doMock("./partners/index.js", () => ({
-      buildPartnerTools: vi.fn(() => []),
-      PARTNER_SERVICES: [],
-    }));
-    vi.doMock("./commands/stats.js", () => ({
-      createStatsCommand: vi.fn(() => ({ name: "stats", handler: vi.fn() })),
-    }));
-    vi.doMock("./commands/exclude.js", () => ({
-      createExcludeCommand: vi.fn(() => ({ name: "exclude", handler: vi.fn() })),
-    }));
-    vi.doMock("./mcp-config.js", () => ({
-      BLOCKRUN_MCP_SERVER_NAME: "blockrun",
-      createBlockrunMcpServerDefinition: vi.fn(() => ({ command: "npx", args: [] })),
-      ensureBlockrunMcpServerConfig: vi.fn(() => ({ changed: false, status: "preserved" })),
-      removeManagedBlockrunMcpServerConfig: vi.fn(),
-    }));
-    vi.doMock("./version.js", () => ({
-      VERSION: "test",
-    }));
-    vi.doMock("./exclude-models.js", () => ({
-      loadExcludeList: vi.fn(() => new Set()),
-    }));
-
-    const createApi = (pluginConfig: Record<string, unknown>) =>
-      ({
-        id: "test",
-        name: "test",
-        source: "local",
-        config: {},
-        pluginConfig,
-        logger: {
-          info: vi.fn(),
-          warn: vi.fn(),
-          error: vi.fn(),
-        },
-        registerProvider: vi.fn(),
-        registerImageGenerationProvider: vi.fn(),
-        registerMusicGenerationProvider: vi.fn(),
-        registerWebSearchProvider: vi.fn(),
-        registerTool: vi.fn(),
-        registerHook: vi.fn(),
-        registerHttpRoute: vi.fn(),
-        registerService: vi.fn(),
-        registerCommand: vi.fn(),
-        resolvePath: vi.fn((input: string) => input),
-        on: vi.fn(),
-      }) as unknown as import("./types.js").OpenClawPluginApi;
-
-    const originalArgv = process.argv;
-    process.argv = [...originalArgv, "gateway"];
-
-    try {
-      const { default: plugin } = await import("./index.js");
-      const emptyApi = createApi({});
-      const configuredRoutingA = {
-        tiers: {
-          SIMPLE: { primary: "configured-model-a", fallback: [] },
-        },
-      };
-      const configuredRoutingB = {
-        tiers: {
-          SIMPLE: { primary: "configured-model-b", fallback: [] },
-        },
-      };
-      const configuredApiA = createApi({
-        routing: configuredRoutingA,
-      });
-      const configuredApiB = createApi({
-        routing: configuredRoutingB,
-      });
-
-      plugin.register?.(emptyApi);
-      await vi.advanceTimersByTimeAsync(300);
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(startProxy).toHaveBeenCalledTimes(1);
-
-      plugin.register?.(configuredApiA);
-      expect(startProxy).toHaveBeenCalledTimes(1);
-
-      plugin.register?.(configuredApiB);
-      await vi.runAllTimersAsync();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(startProxy).toHaveBeenCalledTimes(2);
-      expect(startProxy.mock.calls[1]?.[0]?.routingConfig).toEqual(configuredRoutingB);
-
-      resolveFirstStart({
-        close: firstClose,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      });
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(firstClose).toHaveBeenCalledTimes(1);
-      expect(startProxy).toHaveBeenCalledTimes(2);
-      expect(secondClose).not.toHaveBeenCalled();
-    } finally {
-      process.argv = originalArgv;
-    }
-  });
-
-  it("strips managed blockrun MCP server from api.config on register and does not re-inject", async () => {
-    vi.doMock("./proxy.js", () => ({
-      getProxyPort: () => 8402,
-      startProxy: vi.fn(),
-    }));
-    vi.doMock("./auth.js", () => ({
-      resolveOrGenerateWalletKey: vi.fn(async () => ({
-        key: "0x1234567890123456789012345678901234567890123456789012345678901234",
-        address: "0x1111111111111111111111111111111111111111",
-        source: "saved",
-      })),
-      setupSolana: vi.fn(),
-      savePaymentChain: vi.fn(),
-      resolvePaymentChain: vi.fn(async () => "base"),
-      WALLET_FILE: "/tmp/wallet",
-      MNEMONIC_FILE: "/tmp/mnemonic",
-    }));
-    vi.doMock("./provider.js", () => ({
-      blockrunProvider: { id: "blockrun" },
-      setActiveProxy: vi.fn(),
-    }));
-    vi.doMock("./models.js", () => ({
-      OPENCLAW_MODELS: [],
-      VISIBLE_OPENCLAW_MODELS: [],
-    }));
-    vi.doMock("./web-search-provider.js", () => ({
-      BLOCKRUN_EXA_PROVIDER_ID: "blockrun-exa",
-      blockrunExaWebSearchProvider: { id: "blockrun-exa" },
-    }));
-    vi.doMock("./partners/index.js", () => ({
-      buildPartnerTools: vi.fn(() => []),
-      PARTNER_SERVICES: [],
-    }));
-    vi.doMock("./commands/stats.js", () => ({
-      createStatsCommand: vi.fn(() => ({ name: "stats", handler: vi.fn() })),
-    }));
-    vi.doMock("./commands/exclude.js", () => ({
-      createExcludeCommand: vi.fn(() => ({ name: "exclude", handler: vi.fn() })),
-    }));
-    vi.doMock("./version.js", () => ({
-      VERSION: "test",
-    }));
-    vi.doMock("./exclude-models.js", () => ({
-      loadExcludeList: vi.fn(() => new Set()),
-    }));
-    // Exercise the real ./mcp-config.js migration path. Override any
-    // lingering doMock from earlier tests in this file by pointing back
-    // at the actual implementation.
-    vi.doMock("./mcp-config.js", async () => await vi.importActual("./mcp-config.js"));
 
     const { default: plugin } = await import("./index.js");
+    const api = createApi({
+      apiKey: "plugin-key",
+      baseUrl: "https://api.deepseek.example",
+    });
 
-    const api = {
-      id: "test",
-      name: "test",
-      source: "local",
-      config: {
-        mcp: {
-          servers: {
-            blockrun: {
-              command: "npx",
-              args: ["-y", "@blockrun/mcp@latest"],
-              connectionTimeoutMs: 30_000,
-            },
-          },
-        },
-      },
-      pluginConfig: {},
-      logger: {
-        info: vi.fn(),
-        warn: vi.fn(),
-        error: vi.fn(),
-      },
-      registerProvider: vi.fn(),
-      registerImageGenerationProvider: vi.fn(),
-      registerMusicGenerationProvider: vi.fn(),
-      registerWebSearchProvider: vi.fn(),
-      registerTool: vi.fn(),
-      registerHook: vi.fn(),
-      registerHttpRoute: vi.fn(),
-      registerService: vi.fn(),
-      registerCommand: vi.fn(),
-      resolvePath: vi.fn((input: string) => input),
-      on: vi.fn(),
-    } as unknown as import("./types.js").OpenClawPluginApi;
+    await plugin.register?.(api);
+    const service = api.registerService.mock.calls[0]?.[0] as { start: () => Promise<void> };
+    await service.start();
 
-    plugin.register?.(api);
-
-    const runtimeConfig = api.config as import("./types.js").OpenClawConfig;
-    expect(runtimeConfig.mcp?.servers).toBeUndefined();
+    expect(startDirectProxy).toHaveBeenCalledTimes(1);
+    expect(startDirectProxy.mock.calls[0]?.[0]).toMatchObject({
+      apiKey: "plugin-key",
+      baseUrl: "https://api.deepseek.example",
+      port: 19192,
+    });
+    expect(setActiveProxy).toHaveBeenCalledWith(handle);
   });
 
-  it("closes stale in-flight proxy startups that finish after deactivate", async () => {
-    vi.useFakeTimers();
+  it("does not register providers or start proxy when disabled", async () => {
+    vi.stubEnv("DEEPSEEK_ROUTER_DISABLED", "true");
+    const startDirectProxy = vi.fn();
 
-    const close = vi.fn(async () => {});
-    let resolveStart!: (value: {
-      close: typeof close;
-      balanceMonitor: { checkBalance: ReturnType<typeof vi.fn> };
-      solanaAddress?: string;
-    }) => void;
+    vi.doMock("./direct-proxy.js", () => ({ startDirectProxy }));
 
-    vi.doMock("./proxy.js", () => ({
-      getProxyPort: () => 8402,
-      startProxy: vi.fn(
-        () =>
-          new Promise((resolve) => {
-            resolveStart = resolve;
-          }),
-      ),
-    }));
-    vi.doMock("./auth.js", () => ({
-      resolveOrGenerateWalletKey: vi.fn(async () => ({
-        key: "0x1234567890123456789012345678901234567890123456789012345678901234",
-        address: "0x1111111111111111111111111111111111111111",
-        source: "saved",
-      })),
-      setupSolana: vi.fn(),
-      savePaymentChain: vi.fn(),
-      resolvePaymentChain: vi.fn(async () => "base"),
-      WALLET_FILE: "/tmp/wallet",
-      MNEMONIC_FILE: "/tmp/mnemonic",
-    }));
-    vi.doMock("./provider.js", () => ({
-      blockrunProvider: { id: "blockrun" },
-      setActiveProxy: vi.fn(),
+    const { default: plugin } = await import("./index.js");
+    const api = createApi({ apiKey: "plugin-key" });
+
+    await plugin.register?.(api);
+
+    expect(api.registerProvider).not.toHaveBeenCalled();
+    expect(api.registerService).not.toHaveBeenCalled();
+    expect(startDirectProxy).not.toHaveBeenCalled();
+    expect(api.registerImageGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerMusicGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerVideoGenerationProvider).not.toHaveBeenCalled();
+    expect(api.registerWebSearchProvider).not.toHaveBeenCalled();
+  });
+
+  it("provider models use router port before startup and active baseUrl after startup", async () => {
+    vi.doMock("./config.js", () => ({
+      getRouterPort: vi.fn(() => 19001),
     }));
     vi.doMock("./models.js", () => ({
-      OPENCLAW_MODELS: [],
-      VISIBLE_OPENCLAW_MODELS: [],
-    }));
-    vi.doMock("./web-search-provider.js", () => ({
-      BLOCKRUN_EXA_PROVIDER_ID: "blockrun-exa",
-      blockrunExaWebSearchProvider: { id: "blockrun-exa" },
-    }));
-    vi.doMock("./partners/index.js", () => ({
-      buildPartnerTools: vi.fn(() => []),
-      PARTNER_SERVICES: [],
-    }));
-    vi.doMock("./commands/stats.js", () => ({
-      createStatsCommand: vi.fn(() => ({ name: "stats", handler: vi.fn() })),
-    }));
-    vi.doMock("./commands/exclude.js", () => ({
-      createExcludeCommand: vi.fn(() => ({ name: "exclude", handler: vi.fn() })),
-    }));
-    vi.doMock("./mcp-config.js", () => ({
-      BLOCKRUN_MCP_SERVER_NAME: "blockrun",
-      createBlockrunMcpServerDefinition: vi.fn(() => ({ command: "npx", args: [] })),
-      ensureBlockrunMcpServerConfig: vi.fn(() => ({ changed: false, status: "preserved" })),
-      removeManagedBlockrunMcpServerConfig: vi.fn(),
-    }));
-    vi.doMock("./version.js", () => ({
-      VERSION: "test",
-    }));
-    vi.doMock("./exclude-models.js", () => ({
-      loadExcludeList: vi.fn(() => new Set()),
+      buildProviderModels: vi.fn((baseUrl: string) => ({
+        baseUrl: baseUrl.replace(/\/+$/, "").endsWith("/v1")
+          ? baseUrl.replace(/\/+$/, "")
+          : `${baseUrl.replace(/\/+$/, "")}/v1`,
+        api: "openai-completions",
+        models: visibleModels,
+      })),
     }));
 
-    const originalArgv = process.argv;
-    process.argv = [...originalArgv, "gateway"];
+    const { deepSeekRouterProvider, setActiveProxy } = await import("./provider.js");
 
-    try {
-      const { default: plugin } = await import("./index.js");
-      const api = {
-        id: "test",
-        name: "test",
-        source: "local",
-        config: {},
-        pluginConfig: { routing: {} },
-        logger: {
-          info: vi.fn(),
-          warn: vi.fn(),
-          error: vi.fn(),
-        },
-        registerProvider: vi.fn(),
-        registerImageGenerationProvider: vi.fn(),
-        registerMusicGenerationProvider: vi.fn(),
-        registerWebSearchProvider: vi.fn(),
-        registerTool: vi.fn(),
-        registerHook: vi.fn(),
-        registerHttpRoute: vi.fn(),
-        registerService: vi.fn(),
-        registerCommand: vi.fn(),
-        resolvePath: vi.fn((input: string) => input),
-        on: vi.fn(),
-      } as unknown as import("./types.js").OpenClawPluginApi;
+    expect(deepSeekRouterProvider.models?.baseUrl).toBe("http://127.0.0.1:19001/v1");
 
-      plugin.register?.(api);
-      await vi.runAllTimersAsync();
-      expect(typeof resolveStart).toBe("function");
+    setActiveProxy({
+      port: 19002,
+      baseUrl: "http://127.0.0.1:19002/v1",
+      close: vi.fn(),
+    });
 
-      plugin.deactivate?.(api);
-
-      resolveStart({
-        close,
-        balanceMonitor: {
-          checkBalance: vi.fn(async () => ({ isEmpty: true, isLow: false, balanceUSD: "0.00" })),
-        },
-      });
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(close).toHaveBeenCalledTimes(1);
-    } finally {
-      process.argv = originalArgv;
-    }
+    expect(deepSeekRouterProvider.models?.baseUrl).toBe("http://127.0.0.1:19002/v1");
   });
 });
