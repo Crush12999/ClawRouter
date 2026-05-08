@@ -8,7 +8,9 @@ import {
   VISIBLE_OPENCLAW_MODELS,
   buildProviderModels,
   getActivePromoPrice,
+  getAgenticModels,
   getModelContextWindow,
+  isAgenticModel,
   isReasoningModel,
   resolveModelAlias,
   supportsToolCalling,
@@ -91,5 +93,9 @@ describe("DeepSeek model registry", () => {
     ]);
     expect(MODEL_ALIASES).toEqual({});
     expect(getActivePromoPrice(DEEPSEEK_MODELS[1])).toBeUndefined();
+    expect(getAgenticModels()).toEqual(["deepseek-v4-pro"]);
+    expect(isAgenticModel("deepseek-v4-pro")).toBe(true);
+    expect(isAgenticModel("deepseek-v4-flash")).toBe(false);
+    expect(isAgenticModel("auto")).toBe(false);
   });
 });
